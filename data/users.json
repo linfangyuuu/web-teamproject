@@ -1,0 +1,12 @@
+[
+    {
+        "id": 1,
+        "nickname": "Amy",
+        "country": "台灣"
+    },
+    {
+        "id": 2,
+        "nickname": "Hana",
+        "country": "日本"
+    }
+]

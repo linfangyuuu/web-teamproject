@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交換日記</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/calendar.js" defer></script> <!-- 載入小日曆的 JavaScript -->
+    <script src="js/sidebar.js" defer></script> <!-- 載入留言區的 JavaScript -->
+</head>
+
+<body>
+    <div class="diary-layout">
+
+        <aside class="sidebar"> <!-- 設定左側導覽列的 CSS 樣式名稱 -->
+            <section class="calendar"> <!-- 放置月份標題及切換按鈕 -->
+
+                <div class="calendar-header">
+                    <button id="prev-month">&lt;</button> <!-- &lt;    : 顯示小於符號，作為向左切換的圖示 -->
+                    <h3 id="calendar-title"></h3> <!-- 顯示月份標題 -->
+                    <button id="next-month">&gt;</button> <!-- &gt;    : 顯示大於符號，作為向右切換的圖示 -->
+                </div>
+
+                <div class="calendar-week">
+            
+                    <span>日</span>
+                    <span>一</span>
+                    <span>二</span>
+                    <span>三</span>
+                    <span>四</span>
+                    <span>五</span>
+                    <span>六</span>
+                </div>
+
+                <div id="calendar-days"></div>
+
+            </section>
+        
+
+        
+
+            <a href="history.html"
+               target="_blank"
+               class="history-btn">
+               查看過往日記
+            </a>
+
+
+            <a href="received-diary.html"
+                target="_blank"
+                class="received-diary-btn">
+                今日交換到的日記
+            </a>
+
+
+            <section class="message-box">
+
+                <h3>訊息通知</h3>
+
+                <div id="write-reminder" class="message-item">
+                    今天尚未上傳日記
+                </div>
+
+                <div id="received-reminder" class="message-item">
+                    收到一篇新的交換日記
+                </div>
+
+                <div id="comment-message" class="message-item">
+
+                    <h4>上一篇日記的留言</h4>
+
+                    <div id="message-list"> <!-- 放置從後端取得的留言內容 -->
+                        目前沒有新留言
+                    </div>
+
+                </div>
+
+            </section>
+        </aside>
+
+
+        <main class="diary-content"> <!-- 預留給組員的中央日記編輯區 -->
+        </main>
+
+    </div>
+
+</body>
+</html>

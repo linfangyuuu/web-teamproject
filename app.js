@@ -1,0 +1,309 @@
+const express = require("express");
+const app = express();
+
+
+
+
+const fs = require("fs"); /* 載入 Node.js 的檔案系統模組 */
+const path = require("path"); /* 載入 Node.js 的檔案路徑處理模組 */
+
+
+
+
+const logger = (req, res, next) => {
+    console.log(`${req.method} ${req.url}`);
+    next();
+};
+
+
+app.use(logger);
+app.use(express.json());
+app.use(express.static("public")); /* 提供 public 內的 HTML、CSS、JS 檔案 */
+
+
+
+
+/* 讀取 JSON 的函式 */
+function readJSON(filename) {
+    const filePath = path.join(__dirname, "data", filename); /* __dirname :目前 app.js 所在的資料夾路徑    "data" :資料檔案所在的資料夾    filename :想要讀取的 JSON 檔案名稱    path.join()	:將多段路徑組合成完整路徑 */
+    const data = fs.readFileSync(filePath, "utf8"); /* filePath：要讀取的檔案路徑    "utf8"：使用 UTF-8 編碼讀取文字，讓中文可以正常處理    data：儲存讀取出來的字串 */
+    return JSON.parse(data); /* 將 JSON 轉換成 JavaScript 資料 */
+}
+
+
+
+
+/* 寫入 JSON 的函式 */
+function writeJSON(filename, data) { /* filename :要寫入的 JSON 檔案名稱    data :要儲存的 JavaScript 資料 */
+    const filePath = path.join(__dirname, "data", filename); /* 組合完整的檔案路徑 */
+    const jsonData = JSON.stringify(data, null, 4); /* data :要轉換的資料    null :不額外篩選或替換資料    4 :使用四個空白進行縮排 */
+    fs.writeFileSync(filePath, jsonData, "utf8"); /* fs.writeFileSync()	:同步寫入檔案    filePath :要寫入的檔案位置    jsonData :要寫入的 JSON 字串    "utf8" :使用 UTF-8 編碼，讓中文正常儲存 */
+}
+
+
+
+
+/* 取得今日日期 */
+function getToday() {
+    const today = new Date();
+    let year = today.getFullYear();
+    let month = String(today.getMonth() + 1).padStart(2, "0");
+    let day = String(today.getDate()).padStart(2, "0"); /* 將數字轉換成字串 */
+    return `${year}-${month}-${day}`;
+}
+
+
+
+
+const diaries = readJSON("diaries.json"); /* 呼叫剛才建立的函式，讀取日記資料並儲存在 diaries 變數中 */
+console.log(diaries);/* 將讀取結果輸出到終端機 */
+
+
+
+
+
+app.get("/api/history", (req, res) => { /* 當瀏覽器向 /api/history 發出 GET 請求時就執行 */
+    const userId = 1; /* 設定目前的使用者 */
+    const selectedDate = req.query.date; /* 取得前端傳送過來的日期 */
+    const diaries = readJSON("diaries.json"); /* 讀取日記資料 */
+
+    const diary = diaries.find(function (item) { /* 搜尋符合條件的日記 */
+        return item.userId === userId &&
+               item.date === selectedDate;
+    });
+
+    if (diary === undefined) {
+        res.json(null);
+    } else {
+        res.json(diary);
+    }
+});
+
+
+
+
+app.get("/api/received-diary", (req, res) => { /* 建立取得交換日記的 GET 路由 */
+    const userId = 1; /* 暫時設定目前登入者 */
+    const exchangeDate = "2026-12-11"; /* 暫時設定測試用交換日期 */
+
+    const exchanges = readJSON("exchanges.json"); /* 讀取交換紀錄 */
+    const diaries = readJSON("diaries.json"); /* 讀取所有日記 */
+    const users = readJSON("users.json"); /* 讀取使用者資料 */
+    const comments = readJSON("comments.json"); /* 讀取所有留言 */
+
+    
+    const exchange = exchanges.find(function (item) { /* 逐筆搜尋交換紀錄 */
+
+        return item.receiverId === userId && item.date === exchangeDate;
+        /* 判斷接收日記的人是否為目前使用者且是否為指定日期的交換紀錄 */
+        });
+
+        if (exchange === undefined) {
+            return res.json(null);
+        }
+
+
+
+        const diary = diaries.find(function (item) { /* 根據交換紀錄搜尋日記 */
+            return item.id === exchange.diaryId;
+        });
+
+
+        const author = users.find(function (item) { /* 搜尋日記作者 */
+            return item.id === diary.userId;
+        });
+
+
+        const diaryComments = comments.filter(function (item) { /* 搜尋日記下方的所有留言 */
+            return item.diaryId === diary.id;
+        });
+
+
+        res.json({ /* 整合資料並回傳給前端 */
+            exchangeId: exchange.id,
+            id: diary.id,
+            nickname: author.nickname,
+            country: author.country,
+            date: diary.date,
+            content: diary.content,
+            isRead: exchange.isRead,
+            comments: diaryComments
+        });
+
+});
+
+
+
+
+/* 建立標記已讀的 API */
+app.post("/api/received-diary/read", (req, res) => {
+    const userId = 1;
+    const exchangeId = req.body.exchangeId; /* req.body.exchangeId :取得前端傳送過來的交換紀錄 ID */
+    const exchanges = readJSON("exchanges.json"); /* 將所有交換紀錄讀取成 JavaScript 陣列 */
+    const exchange = exchanges.find(function (item) { /* 尋找需要修改的交換紀錄 */
+        return item.id === exchangeId && item.receiverId === userId; /* 交換紀錄 ID 正確且接收日記的人是目前使用者 */
+    });
+
+    if (exchange === undefined) {
+        return res.status(404).json({
+            success: false
+        });
+    }
+
+    exchange.isRead = true;
+
+    writeJSON("exchanges.json", exchanges); /* 將修改後的完整陣列寫回檔案 */
+    res.json({
+        success: true
+    }); /* 通知前端已經成功修改資料 */
+});
+
+
+
+
+/* 新增日記留言 */
+app.post("/api/comments", (req, res) => {
+
+    const userId = 1;
+
+    const diaryId = req.body.diaryId;
+    const content = req.body.content; /* 取得使用者及留言資料 */
+
+    /* 確認使用者收到過這篇日記 */
+    const exchanges = readJSON("exchanges.json"); /* 將 comments.json 轉換成 JavaScript 陣列，之後利用陣列的方法新增資料 */
+
+    const exchange = exchanges.find(function (item) {
+        return item.receiverId === userId &&
+               item.diaryId === diaryId;
+    });
+
+    if (exchange === undefined) {
+        return res.status(403).json({ success: false });
+    }
+
+    const comments = readJSON("comments.json");
+
+    /* 產生新的留言 ID */
+    let newId = 1;
+
+    for (let i = 0; i < comments.length; i++) {
+        if (comments[i].id >= newId) {
+            newId = comments[i].id + 1; /* 找出目前最大的留言 ID，再加上 1 */
+        }
+    }
+
+    /* 建立新的留言物件 */
+    const newComment = {
+        id: newId,
+        diaryId: diaryId,
+        userId: userId,
+        content: content
+    };
+
+    comments.push(newComment); /* 將留言加入陣列並儲存 */
+    writeJSON("comments.json", comments);
+
+    res.json({
+        success: true
+    });
+});
+
+
+
+
+/* 取得主頁訊息通知 */
+app.get("/api/notifications", (req, res) => {
+
+    const userId = 1;
+    const today = getToday();
+    const exchangeDate = "2026-12-11";
+
+    const diaries = readJSON("diaries.json");
+    const exchanges = readJSON("exchanges.json");
+    const comments = readJSON("comments.json");
+    const users = readJSON("users.json");
+
+    
+    /* 判斷今天是否已上傳日記 */
+    /* 如果找到目前使用者今天的日記，isUploaded 就是 true，找不到，就是 false */
+    const todayDiary = diaries.find(function (item) {
+        return item.userId === userId && item.date === today;
+    });
+
+    const isUploaded = todayDiary !== undefined;
+
+
+    /* 判斷是否收到交換日記 */
+    const exchange = exchanges.find(function (item) {
+        return item.receiverId === userId && item.date === exchangeDate;
+    });
+
+    const isReceived = exchange !== undefined;
+    let isRead = false;
+
+    if (isReceived === true) {
+        isRead = exchange.isRead;
+    }
+
+
+    /* 搜尋目前使用者過去的日記 */
+    const previousDiaries = diaries.filter(function (item) { /* 取得目前使用者所有過去的日記 */
+        return item.userId === userId && item.date < today;
+    });
+
+    /* 依照日期由新到舊排序 */
+    /* sort() :排序陣列    localeCompare() :比較字串。 */
+    previousDiaries.sort(function (a, b) {
+        return b.date.localeCompare(a.date);
+    });
+
+    /* 取得上一篇日記 */
+    const previousDiary = previousDiaries[0];
+
+
+
+    let previousComments = []; /* 儲存最後要回傳的留言 */
+
+    if (previousDiary !== undefined) { /* 確認使用者有上一篇日記 */
+
+        const diaryComments = comments.filter(function (item) { /* 搜尋所有屬於該篇日記的留言 */
+            return item.diaryId === previousDiary.id && item.userId !== userId; /* item.userId !== userId :排除自己留下的留言 */
+        });
+
+        for (let i = 0; i < diaryComments.length; i++) {
+
+            const commentUser = users.find(function (item) { /* users.find() :根據留言者 ID 搜尋使用者資料 */
+                return item.id === diaryComments[i].userId;
+            });
+
+            /* previousComments.push() :將國家、暱稱、留言文字整合後加入陣列 */
+            previousComments.push({
+                nickname: commentUser.nickname,
+                country: commentUser.country,
+                content: diaryComments[i].content
+            });
+            
+        }
+    }
+
+
+    /* 將三種通知回傳給前端 */
+    res.json({
+        isUploaded: isUploaded,
+        isReceived: isReceived,
+        isRead: isRead,
+        previousComments: previousComments
+    });
+
+});
+
+
+
+
+app.listen(3000, () => {
+    console.log("Server is running on port 3000");
+});
+
+
+
+
