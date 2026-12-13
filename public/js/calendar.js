@@ -32,7 +32,31 @@ function renderCalendar() {
         let day = document.createElement("div");
         day.textContent = i;
         days.appendChild(day);
+    // 點日期
+    day.classList.add("calendar-day");
 
+    const selectedDate =
+        `${year}-${String(month + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
+
+            // 取得今天的日期
+        const todayDate = new Date();
+        todayDate.setHours(0, 0, 0, 0);
+
+        // 取得目前月曆格子的日期
+        const cellDate = new Date(year, month, i);
+
+        // 判斷是否為未來日期
+        if (cellDate > todayDate) {
+
+            day.classList.add("future-day");
+
+        } else {
+
+            day.addEventListener("click", function () {
+                openHistory(selectedDate);
+            });
+
+        }
 
         /* 標記今天 */
         if (year === today.getFullYear() &&
@@ -77,3 +101,165 @@ document.getElementById("next-month").addEventListener("click", function () {
 
     renderCalendar();
 });
+// 目前查看的日期
+let historyDate;
+let historyRequest = 0;
+
+// 日期格式轉換
+function formatHistoryDate(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+
+    return `${y}-${m}-${d}`;
+}
+
+// 開啟歷史日記
+function openHistory(date) {
+
+    historyDate = new Date(date + "T00:00:00");
+
+    const dialog = document.getElementById("history-dialog");
+
+    if (!dialog.open) {
+        dialog.showModal();
+    }
+
+    loadHistoryPair();
+}
+
+// 讀取雙方日記
+async function loadHistoryPair() {
+
+    const date = formatHistoryDate(historyDate);
+    const request = ++historyRequest;
+
+    document.getElementById("history-date").textContent = date;
+
+    document.getElementById("next-day").disabled =
+        date >= formatHistoryDate(new Date());
+
+    document.getElementById("received-author").textContent = "";
+    document.getElementById("my-author").textContent = "";
+
+    document.getElementById("received-paper").textContent = "讀取中...";
+    document.getElementById("my-paper").textContent = "讀取中...";
+
+    try {
+
+        const response = await fetch(
+            "/api/diary-pair?date=" + date
+        );
+
+        if (!response.ok) {
+            throw new Error("讀取失敗");
+        }
+
+        const data = await response.json();
+
+        if (request !== historyRequest) return;
+
+        // 左邊：交換日記
+        showHistoryPaper(
+            "received-paper",
+            "received-author",
+            data.received,
+            "交換對象",
+            "當天沒有收到交換日記。"
+        );
+
+        // 右邊：自己的日記
+        showHistoryPaper(
+            "my-paper",
+            "my-author",
+            data.mine,
+            data.myNickname,
+            "當天尚未上傳日記。"
+        );
+
+    } catch (error) {
+
+        if (request !== historyRequest) return;
+
+        console.error(error);
+
+        document.getElementById("received-paper").textContent =
+            "讀取失敗";
+
+        document.getElementById("my-paper").textContent =
+            "讀取失敗";
+    }
+}
+
+// 顯示單張信紙
+function showHistoryPaper(
+    paperId, authorId, diary, defaultName, emptyMessage
+) {
+
+    const paper = document.getElementById(paperId);
+    const author = document.getElementById(authorId);
+
+    paper.innerHTML = "";
+
+    author.textContent =
+        (diary?.nickname || defaultName) + " 的日記";
+
+    if (!diary) {
+        paper.textContent = emptyMessage;
+        return;
+    }
+
+    // 文字內容
+    const content = document.createElement("p");
+    content.className = "history-text";
+    content.textContent = diary.content || "";
+    paper.appendChild(content);
+
+    // 手繪筆跡
+    if (diary.drawing) {
+        const img = document.createElement("img");
+        img.className = "history-drawing";
+        img.src = diary.drawing;
+        img.alt = "手繪筆跡";
+        paper.appendChild(img);
+    }
+
+    // 日記照片
+    const photoArea = document.createElement("section");
+    photoArea.className = "history-photo-list";
+
+    if (Array.isArray(diary.photos)) {
+
+        diary.photos.forEach(src => {
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = "日記照片";
+            photoArea.appendChild(img);
+        });
+    }
+
+    paper.appendChild(photoArea);
+}
+
+// 前一天
+document.getElementById("prev-day").onclick = () => {
+
+    historyDate.setDate(historyDate.getDate() - 1);
+    loadHistoryPair();
+};
+
+// 後一天
+document.getElementById("next-day").onclick = () => {
+
+    if (formatHistoryDate(historyDate) >=
+        formatHistoryDate(new Date())) return;
+
+    historyDate.setDate(historyDate.getDate() + 1);
+    loadHistoryPair();
+};
+
+// 關閉視窗
+document.getElementById("close-history").onclick = () => {
+
+    document.getElementById("history-dialog").close();
+};

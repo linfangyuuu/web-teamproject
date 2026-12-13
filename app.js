@@ -17,7 +17,7 @@ const logger = (req, res, next) => {
 
 
 app.use(logger);
-app.use(express.json());
+app.use(express.json({ limit: "30mb" }));
 app.use(express.static("public")); /* 提供 public 內的 HTML、CSS、JS 檔案 */
 
 
@@ -299,11 +299,136 @@ app.get("/api/notifications", (req, res) => {
 
 
 
+/* 上傳日記 */
+app.post("/api/diaries", (req, res) => {
 
-app.listen(3000, () => {
-    console.log("Server is running on port 3000");
+    const userId = 1;
+    const today = getToday();
+
+    const { content, drawing, photos } = req.body;
+
+    // 檢查資料
+    if (typeof content !== "string" ||
+        typeof drawing !== "string" ||
+        !Array.isArray(photos) ||
+        photos.length > 5 ||
+        !photos.every(photo => typeof photo === "string")) {
+
+        return res.status(400).json({
+            success: false
+        });
+    }
+
+    const diaries = readJSON("diaries.json");
+
+    // 尋找今天是否已經上傳過日記
+    const diary = diaries.find(function (item) {
+        return item.userId === userId &&
+               item.date === today;
+    });
+
+    if (diary !== undefined) {
+
+        // 更新今天的日記
+        diary.content = content;
+        diary.drawing = drawing;
+        diary.photos = photos;
+
+    } else {
+
+        // 產生新的日記 ID
+        let newId = 1;
+
+        for (let i = 0; i < diaries.length; i++) {
+            if (diaries[i].id >= newId) {
+                newId = diaries[i].id + 1;
+            }
+        }
+
+        // 建立新日記
+        const newDiary = {
+            id: newId,
+            userId: userId,
+            date: today,
+            content: content,
+            drawing: drawing,
+            photos: photos
+        };
+
+        diaries.push(newDiary);
+    }
+
+    // 寫入 JSON 檔案
+    writeJSON("diaries.json", diaries);
+
+    res.json({
+        success: true
+    });
 });
 
+/* 取得指定日期的雙方日記 */
+app.get("/api/diary-pair", (req, res) => {
+    console.log("成功進入雙信紙 API");
+
+    // 以下原本的程式碼全部保留
+    const userId = 1;
+    const date = req.query.date;
+
+    const diaries = readJSON("diaries.json");
+    const exchanges = readJSON("exchanges.json");
+    const users = readJSON("users.json");
+
+    // 自己的日記
+    const myDiary = diaries.find(item =>
+        item.userId === userId &&
+        item.date === date
+    );
+
+    const myUser = users.find(item =>
+        item.id === userId
+    );
+
+    // 當天收到的交換紀錄
+    const exchange = exchanges.find(item =>
+        item.receiverId === userId &&
+        item.date === date
+    );
+
+    let receivedDiary = null;
+
+    if (exchange) {
+        receivedDiary = diaries.find(item =>
+            item.id === exchange.diaryId
+        );
+    }
+
+    // 加入作者資料
+    function addAuthor(diary) {
+
+        if (!diary) return null;
+
+        const author = users.find(item =>
+            item.id === diary.userId
+        );
+
+        return {
+            ...diary,
+            nickname: author?.nickname || "未知作者",
+            country: author?.country || ""
+        };
+    }
+
+    res.json({
+        myNickname: myUser?.nickname || "我",
+        mine: addAuthor(myDiary),
+        received: addAuthor(receivedDiary)
+    });
+});
+app.listen(3000, () => {
+    console.log("Server is running on port 3000");
+    console.log("目前執行的檔案：" + __filename);
+    console.log("新版日記伺服器已啟動");
+});
 
 
 

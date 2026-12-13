@@ -7,9 +7,41 @@
     <link rel="stylesheet" href="css/style.css">
     <script src="js/calendar.js" defer></script> <!-- 載入小日曆的 JavaScript -->
     <script src="js/sidebar.js" defer></script> <!-- 載入留言區的 JavaScript -->
+    <script src="js/drawing.js" defer></script><!--繪畫-->
 </head>
 
 <body>
+    <!-- 雙信紙歷史日記 -->
+    <dialog id="history-dialog">
+
+        <button id="close-history">×</button>
+
+        <!-- 日期切換 -->
+        <header class="history-header">
+            <button id="prev-day">❮</button>
+            <h2 id="history-date"></h2>
+            <button id="next-day">❯</button>
+        </header>
+
+        <section class="history-papers">
+
+            <!-- 左邊：交換日記 -->
+            <article class="history-paper">
+                <p class="paper-label">交換日記</p>
+                <h3 id="received-author"></h3>
+                <section id="received-paper"></section>
+            </article>
+
+            <!-- 右邊：自己的日記 -->
+            <article class="history-paper">
+                <p class="paper-label">我的日記</p>
+                <h3 id="my-author"></h3>
+                <section id="my-paper"></section>
+            </article>
+
+        </section>
+
+    </dialog>
     <div class="diary-layout">
 
         <aside class="sidebar"> <!-- 設定左側導覽列的 CSS 樣式名稱 -->
@@ -79,9 +111,62 @@
         </aside>
 
 
-        <main class="diary-content"> <!-- 預留給組員的中央日記編輯區 -->
-        </main>
+        <!-- 中央日記區 -->
+    <main class="diary-content">
+        <h1>我的日記</h1>
 
+        <article class="diary-paper">
+            <p id="diary-date"></p>
+
+            <section class="paper-area">
+                <!-- 文字輸入區 -->
+                <section id="diary-editor"
+                        contenteditable="true">
+                </section>
+
+                <!-- 手繪畫布 -->
+                <canvas id="drawing-canvas"
+                        width="800" height="1000">
+                </canvas>
+            </section>
+
+            <!-- 圖片顯示區 -->
+            <section class="diary-photos">
+                <h4>日記照片
+                    (<span id="photo-count">0</span>/5)
+                </h4>
+
+                <section id="photo-list"></section>
+            </section>
+        </article>
+    </main>
+
+        <!-- 右側工具欄 -->
+        <aside class="toolbar">
+            <h3>工具欄</h3>
+
+            <button id="text-tool">文字輸入</button>
+            <button id="pen-tool">原子筆</button>
+            <button id="eraser-tool">橡皮擦</button>
+
+            <label for="pen-color">筆的顏色</label>
+            <input type="color" id="pen-color">
+
+            <label for="pen-size">筆尖粗細</label>
+            <input type="range" id="pen-size"
+                min="1" max="20" value="3">
+
+            <button id="undo-tool">復原</button>
+            <button id="clear-canvas">清除手繪</button>
+            <button id="upload-photo">上傳圖片</button>
+            <input type="file"
+                id="photo-input"
+                accept="image/*"
+                multiple
+                hidden>
+            <button id="save-diary">上傳日記</button>
+        </aside>
+        
     </div>
 
 </body>
