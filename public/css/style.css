@@ -15,7 +15,7 @@ body {
     width: 240px;
     padding: 20px;
     box-sizing: border-box; /* 讓設定的寬度包含 padding 和 border */
-    background-color: #9d9494;
+    background-color: #eae2d5;
     border-right: 1px solid #cccccc; /* 在側邊欄右側加入分隔線，中央區域占用剩餘空間並內部留白 */
 }
 
@@ -96,17 +96,17 @@ body {
 }
 
 #write-reminder { /* 設定尚未上傳的提醒 */
-    background-color: #919ed4;
+    background-color: #fffdf5;
     color: #91651f;
 }
 
 #received-reminder { /* 設定收到交換日記的提醒 */
-    background-color: #919ed4;
+    background-color: #fffdf5;
     color: #6f368a;
 }
 
 #comment-message { /* 設定留言區 */
-    background-color: #919ed4;
+    background-color: #fffdf5;
     color: #333333;
 }
 
@@ -193,4 +193,351 @@ body {
     border-radius: 8px;
     white-space: pre-wrap; /* 保留日記內容的換行 */
     line-height: 1.8;
+}
+/* 中央日記區 */
+.diary-content {
+    min-width: 0;
+}
+
+.diary-content h1 {
+    text-align: center;
+}
+
+/* 日記紙 */
+.diary-paper {
+    background-color: #fffdf5;
+    padding: 25px;
+    border: 1px solid #d8c9a5;
+    border-radius: 5px;
+    box-shadow: 0 3px 10px #00000015;
+}
+
+.paper-area {
+    position: relative;
+    height: 700px;
+}
+
+/* 文字編輯區 */
+#diary-editor {
+    height: 100%;
+    outline: none;
+    overflow-y: auto;
+    font-size: 16px;
+    line-height: 32px;
+
+    background-image: repeating-linear-gradient(
+        transparent 0px,
+        transparent 31px,
+        #ded5c2 31px,
+        #ded5c2 32px
+    );
+}
+
+/* 手繪畫布 */
+#drawing-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    touch-action: none;
+}
+
+/* 固定左側欄寬度 */
+.sidebar {
+    flex-shrink: 0;
+}
+
+/* 右側工具欄 */
+.toolbar {
+    width: 180px;
+    flex-shrink: 0;
+    padding: 20px;
+    box-sizing: border-box;
+    background-color: #eae2d5;
+
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.toolbar button {
+    padding: 12px;
+    border: 1px solid #d8c9a5;
+    border-radius: 5px;
+    background-color: #fffdf5;
+    cursor: pointer;
+}
+
+.toolbar button:hover {
+    background-color: #e5ddcf;
+}
+#save-diary {
+    background-color: #71967b;
+    color: white;
+    font-weight: bold;
+}
+
+#save-diary:hover {
+    background-color: #56785f;
+}
+/* 工具被選取時的樣式 */
+.toolbar button.active {
+    background-color: #8b7965;
+    color: white;
+    border-color: #8b7965;
+}
+/* 日記圖片區 */
+.diary-photos {
+    margin-top: 25px;
+    padding-top: 15px;
+    border-top: 1px solid #d8c9a5;
+}
+
+.diary-photos h4 {
+    color: #84745d;
+}
+
+/* 圖片排列 */
+#photo-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+/* 單張圖片 */
+.photo-item {
+    position: relative;
+    margin: 0;
+}
+
+.photo-item img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 8px;
+    display: block;
+}
+
+/* 刪除圖片按鈕 */
+.delete-photo {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 25px;
+    height: 25px;
+    border: none;
+    border-radius: 50%;
+    background-color: #555;
+    color: white;
+    cursor: pointer;
+}
+
+.delete-photo:hover {
+    background-color: #c94c4c;
+}
+
+/* 日曆日期 */
+.calendar-day {
+    cursor: pointer;
+    border-radius: 50%;
+}
+
+.calendar-day:hover {
+    background-color: #d4c5b4;
+    color: #51463a;
+}
+
+/* 歷史日記視窗 */
+#history-dialog {
+    position: fixed;
+    width: 650px;
+    max-width: 85vw;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 30px;
+    background-color: #fffdf5;
+    border: none;
+    border-radius: 15px;
+    color: #51463a;
+    box-shadow: 0 5px 25px #00000033;
+}
+
+/* 視窗後方的深色背景 */
+#history-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* 關閉按鈕 */
+#close-history {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    border: none;
+    background: transparent;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+/* 歷史日記文字 */
+#history-content {
+    white-space: pre-wrap;
+    line-height: 2;
+    min-height: 100px;
+}
+
+/* 手繪圖片 */
+#history-drawing {
+    width: 100%;
+    height: auto;
+}
+
+/* 日記照片 */
+#history-photos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 20px;
+}
+
+#history-photos img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+/* 雙信紙視窗 */
+#history-dialog {
+    width: 1100px;
+    max-width: 90vw;
+    max-height: 85vh;
+    padding: 30px;
+    border: none;
+    border-radius: 15px;
+    background-color: #eae2d5;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+#history-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* 日期切換區 */
+.history-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+    margin-bottom: 25px;
+}
+
+.history-header button {
+    background-color: #8b7965;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 15px;
+    cursor: pointer;
+}
+
+.history-header button:hover {
+    background-color: #625344;
+}
+
+.history-header button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* 左右信紙排列 */
+.history-papers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+}
+
+/* 單張信紙 */
+.history-paper {
+    background-color: #fffdf5;
+    min-height: 550px;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 3px 10px #00000015;
+    overflow-wrap: anywhere;
+}
+
+.paper-label {
+    text-align: center;
+    color: #998873;
+    font-size: 14px;
+}
+
+/* 作者名稱 */
+.history-paper h3 {
+    text-align: center;
+    color: #51463a;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #d8c9a5;
+}
+
+/* 日記文字 */
+.history-text {
+    white-space: pre-wrap;
+    line-height: 2;
+}
+
+/* 手繪筆跡 */
+.history-drawing {
+    width: 100%;
+    height: auto;
+}
+
+/* 照片排列 */
+.history-photo-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.history-photo-list img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 5px;
+}
+
+/* 關閉按鈕 */
+#close-history {
+    position: absolute;
+    right: 15px;
+    top: 10px;
+    background: transparent;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+/* 手機版 */
+@media (max-width: 700px) {
+    .history-papers {
+        grid-template-columns: 1fr;
+    }
+}
+/* 尚未到達的日期 */
+.calendar-day.future-day {
+    color: #b5b5b5;
+    background-color: #f2f2f2;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* 取消未來日期的滑鼠懸停效果 */
+.calendar-day.future-day:hover {
+    background-color: #f2f2f2;
+    transform: none;
+    box-shadow: none;
 }
