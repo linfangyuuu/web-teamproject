@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今日交換到的日記</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/received-diary.js" defer></script>
+</head>
+
+<body>
+
+    <main class="received-page">
+
+        <h1>今日交換到的日記</h1>
+
+        <section id="received-diary">
+
+            <h3 id="diary-author"></h3> <!-- 顯示對方的國家及暱稱 -->
+
+            <p id="diary-date"></p> <!-- 顯示對方上傳日記的日期 -->
+
+            <div id="diary-content"></div> <!-- 顯示對方的日記內容 -->
+
+        </section>
+
+        <section id="comment-section">
+
+            <h3>評論與留言</h3>
+
+            <div id="diary-comments"></div> <!-- 顯示已存在的留言 -->
+
+            <textarea id="comment-input"
+                      placeholder="寫下你想對日記作者說的話……"></textarea>
+
+            <button id="send-comment">送出留言</button>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

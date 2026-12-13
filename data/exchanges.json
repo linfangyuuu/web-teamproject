@@ -1,0 +1,16 @@
+[
+    {
+        "id": 1,
+        "receiverId": 1,
+        "diaryId": 2,
+        "date": "2026-12-11",
+        "isRead": true
+    },
+    {
+        "id": 2,
+        "receiverId": 2,
+        "diaryId": 1,
+        "date": "2026-12-11",
+        "isRead": true
+    }
+]

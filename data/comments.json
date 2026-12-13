@@ -1,0 +1,26 @@
+[
+    {
+        "id": 1,
+        "diaryId": 1,
+        "userId": 2,
+        "content": "海邊的夕陽一定很漂亮！希望有機會也能去看看。"
+    },
+    {
+        "id": 2,
+        "diaryId": 2,
+        "userId": 1,
+        "content": "我也很喜歡去咖啡廳，希望你今天過得開心！"
+    },
+    {
+        "id": 3,
+        "diaryId": 2,
+        "userId": 1,
+        "content": "下次也想去看看日本的咖啡廳！"
+    },
+    {
+        "id": 4,
+        "diaryId": 2,
+        "userId": 1,
+        "content": "886~"
+    }
+]

@@ -1,0 +1,196 @@
+/* index.html */
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #faf8f2;
+}
+
+.diary-layout {
+    display: flex;
+    min-height: 100vh; /* 最小高度為整個瀏覽器可視區域 */
+}
+
+.sidebar {
+    width: 240px;
+    padding: 20px;
+    box-sizing: border-box; /* 讓設定的寬度包含 padding 和 border */
+    background-color: #9d9494;
+    border-right: 1px solid #cccccc; /* 在側邊欄右側加入分隔線，中央區域占用剩餘空間並內部留白 */
+}
+
+.diary-content {
+    flex: 1;
+    padding: 30px;
+}
+
+
+/* 小日曆 */
+.calendar-header {
+    display: flex; /* 將月份及左右按鈕水平排列 */
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* 同時設定星期列與日期區 */
+.calendar-week,
+#calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr); /* 建立七個等寬欄位 */
+    text-align: center; /* 將文字居中對齊 */
+    gap: 4px;
+}
+
+#calendar-days div { /* 選取日期區裡的每個日期元素 */
+    padding: 6px 0; /* 設定日期格子的上下留白 */
+}
+
+.today { /* 專門設定今天的日期樣式 */
+    background-color: #71967b; /* 今天使用綠色背景 */
+    color: white; /* 今天的數字使用白色 */
+    border-radius: 50%; /* 將背景變成圓形或橢圓形 */
+}
+
+/* 兩個按鈕 */
+.history-btn,
+.received-diary-btn {
+    display: block; /* 讓超連結以區塊形式呈現 */
+    text-align: center;
+    text-decoration: none; /* 移除超連結底線 */
+    padding: 10px; /* 增加按鈕內部空間 */
+    margin-top: 12px; /* 增加按鈕之間的距離 */
+    border-radius: 5px; /* 設定圓角 */
+    color: white;
+}
+
+.history-btn {
+    background-color: #527eaf; /* 歷史日記為藍色 */
+}
+
+.received-diary-btn {
+    background-color: #d58c49;
+}
+
+/* 留言框 */
+.message-box {
+    margin-top: 20px;
+    padding: 12px;
+    min-height: 160px; /* 即使沒有留言也保留一定高度 */
+    border: 1px solid #527eaf;
+    border-radius: 5px;
+}
+
+#message-list {
+    font-size: 14px; /* 設定留言文字大小 */
+    line-height: 1.6; /* 增加留言文字的行距 */
+}
+
+
+
+.message-item {
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 5px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#write-reminder { /* 設定尚未上傳的提醒 */
+    background-color: #919ed4;
+    color: #91651f;
+}
+
+#received-reminder { /* 設定收到交換日記的提醒 */
+    background-color: #919ed4;
+    color: #6f368a;
+}
+
+#comment-message { /* 設定留言區 */
+    background-color: #919ed4;
+    color: #333333;
+}
+
+#comment-message h4 {
+    margin-top: 0;
+    margin-bottom: 8px;
+}
+
+
+
+/* received-diary.html */
+.received-page {
+    max-width: 800px;
+    margin: 30px auto;
+    padding: 20px;
+}
+
+#received-diary {
+    background-color: #fffaf0;
+    padding: 25px;
+    min-height: 300px;
+    border: 1px solid #d8c9a5;
+    border-radius: 8px;
+}
+
+#diary-content {
+    white-space: pre-wrap; /* 保留日記原本的換行及空白，並允許自動換行 */
+    line-height: 1.8; /* 增加日記文字的行距 */
+}
+
+#comment-section {
+    margin-top: 30px;
+    padding: 20px;
+    background-color: white;
+    border-radius: 8px;
+}
+
+#comment-input {
+    width: 100%;
+    min-height: 100px;
+    box-sizing: border-box; /* 避免 padding 造成輸入框超出容器 */
+    padding: 10px;
+    resize: vertical; /* 允許使用者上下調整留言框大小 */
+}
+
+#send-comment {
+    margin-top: 10px;
+    padding: 10px 20px;
+    background-color: #527eaf;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer; /* 滑鼠移到按鈕時顯示手指圖示 */
+}
+
+
+
+
+/* history.html */
+.history-page {
+    max-width: 800px;
+    margin: 30px auto;
+    padding: 20px;
+}
+
+.date-select {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.date-select select { /* 選取 date-select 內的所有下拉選單 */
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #cccccc;
+    border-radius: 5px;
+}
+
+#diary-result {
+    background-color: #fffaf0;
+    min-height: 300px;
+    padding: 25px;
+    border: 1px solid #d8c9a5;
+    border-radius: 8px;
+    white-space: pre-wrap; /* 保留日記內容的換行 */
+    line-height: 1.8;
+}
