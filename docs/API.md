@@ -53,6 +53,79 @@
 - HTTP Status Code
 - 是否需要登入
 - 使用範例
+### 使用者註冊
+
+- 功能：建立新的使用者帳號。
+- HTTP Method：POST
+- API Path：/api/auth/register
+- Content-Type：application/json
+- 是否需要登入：否
+- 是否自動登入：否
+
+#### Request Body
+
+| 欄位 | 型態 | 必填 | 說明 |
+|---|---|---|---|
+| username | String | 是 | 3～30 字元，統一小寫並移除前後空白 |
+| password | String | 是 | 至少 15 個 Unicode 字元，最多 72 UTF-8 bytes |
+| nickname | String | 是 | 1～30 字元 |
+| country | String | 否 | 最多 50 字元，預設空字串 |
+| language | String | 否 | zh-TW 或 en，預設 zh-TW |
+
+Request 範例：
+
+```json
+{
+    "username": "amy01",
+    "password": "MyDiaryPassword2026",
+    "nickname": "Amy",
+    "country": "Taiwan",
+    "language": "zh-TW"
+}
+```
+
+#### Response：註冊成功
+
+HTTP Status：201 Created
+
+```json
+{
+    "success": true,
+    "message": "Registration successful",
+    "user": {
+        "id": "675c1234567890abcdef1234",
+        "username": "amy01",
+        "nickname": "Amy",
+        "country": "Taiwan",
+        "language": "zh-TW"
+    }
+}
+```
+
+#### Response：註冊失敗
+
+```json
+{
+    "success": false,
+    "message": "Username already exists"
+}
+```
+
+| HTTP Status | 說明 |
+|---|---|
+| 201 | 註冊成功 |
+| 400 | 輸入資料格式或驗證條件錯誤 |
+| 409 | 登入帳號已存在 |
+| 500 | 伺服器內部錯誤 |
+
+#### 注意事項
+
+- API 回傳的 user.id 為 MongoDB ObjectId 的字串表示。
+- 不回傳原始密碼或密碼雜湊值。
+- 註冊完成後不會自動建立登入狀態。
+- 前端應依據 HTTP Status Code 及 success 欄位判斷結果。
+- message 目前為英文，前端可依介面語言提供對應提示。
+- 上述帳號、密碼及 ObjectId 均為測試範例。
 
 ## 5. 安全性原則
 

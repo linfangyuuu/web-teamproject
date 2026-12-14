@@ -52,7 +52,25 @@
 | language | String | zh-TW 或 en，預設 zh-TW |
 | createdAt | Date | 自動記錄註冊時間 |
 | updatedAt | Date | 自動記錄資料更新時間 |
+#### 階段四：帳號註冊與資料安全
 
+- 使用 bcrypt 進行密碼雜湊，開發環境 cost factor 暫定為 12。
+- passwordHash 為必填欄位，不儲存原始密碼。
+- passwordHash 設定 select: false，一般查詢預設不取得此欄位。
+- API 必須明確指定回傳欄位，不能僅依賴 select: false。
+- username 長度限制為 3～30 字元，移除前後空白並統一小寫。
+- 原始密碼不進行 trim 或大小寫轉換。
+- 密碼至少 15 個 Unicode 字元，UTF-8 編碼後不得超過 72 bytes。
+- nickname 長度限制為 1～30 字元。
+- country 最多 50 字元，預設空字串。
+- language 僅允許 zh-TW 或 en。
+- username 使用唯一索引，防止重複帳號。
+- 註冊時先透過 User.exists() 確認帳號是否存在。
+- 同時處理 MongoDB 重複鍵錯誤 E11000，避免並行註冊造成資料重複。
+- 使用 User.create() 建立正式使用者 Document。
+- createdAt 及 updatedAt 由 Mongoose timestamps 自動管理。
+
+本階段已開始使用正式的 users Collection，原本 users.json 測試資料尚未移除，但不再作為註冊帳號的儲存位置。
 ### 5.2 Diary
 
 | 欄位 | 型態 | 說明 |

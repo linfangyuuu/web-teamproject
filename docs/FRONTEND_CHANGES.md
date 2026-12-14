@@ -101,7 +101,73 @@
 
 ### 階段 4：帳號註冊
 
-待更新。
+#### 後端新增功能
+
+- 新增 routes/authRoutes.js。
+- 安裝 bcrypt 密碼雜湊套件。
+- 完成正式帳號註冊 API。
+- 使用 MongoDB users Collection 儲存使用者。
+- 不使用原本 users.json 儲存新註冊帳號。
+
+#### 前端需要新增或修改的功能
+
+F11：建立註冊頁面或註冊表單。
+
+表單欄位：
+
+- username：登入帳號，必填。
+- password：密碼，必填。
+- nickname：暱稱，必填。
+- country：國家，選填。
+- language：介面語言，選填。
+
+F12：註冊表單送出方式。
+
+- HTTP Method：POST
+- API Path：/api/auth/register
+- Content-Type：application/json
+
+詳細 Request Body 與 Response Body 請參考 docs/API.md。
+
+F13：前端資料驗證。
+
+- 帳號長度：3～30 字元。
+- 密碼至少 15 個 Unicode 字元，最多 72 UTF-8 bytes。
+- 暱稱長度：1～30 字元。
+- 國家最多 50 字元。
+- 語言只允許 zh-TW 或 en。
+- 不修改使用者輸入的原始密碼。
+- 前端驗證不能取代後端驗證。
+
+F14：註冊結果處理。
+
+- HTTP 201：顯示註冊成功，可引導至登入頁面。
+- HTTP 400：顯示輸入資料錯誤。
+- HTTP 409：提示帳號已存在。
+- HTTP 500：顯示系統錯誤，請稍後重試。
+- API 回傳的使用者 ID 為字串。
+
+F15：登入狀態。
+
+- 本階段註冊完成後不會自動登入。
+- 不應因為收到使用者資料，就將使用者視為已登入。
+- 正式登入、登出及帳號切換將於階段五實作。
+- 目前原有日記 API 仍使用舊測試身分，不能作為正式帳號的日記存取功能。
+
+#### 前端不需要處理的內容
+
+- 不需要自行建立 ObjectId。
+- 不需要自行產生 passwordHash。
+- 不需要直接操作 MongoDB。
+- 不需要直接讀寫 users.json。
+
+#### 安全性注意事項
+
+- 不將原始密碼保存至 localStorage 或 sessionStorage。
+- 不在 Console 輸出使用者密碼。
+- 正式部署時須使用 HTTPS 傳輸帳號密碼。
+
+目前註冊 API 規格已確定，登入相關規格待下一階段補充。
 
 ### 階段 5：登入、登出及帳號切換
 

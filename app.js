@@ -6,6 +6,8 @@ const app = express();
 
 const connectDB = require("./config/db");//	載入我們剛剛建立的資料庫連線函式
 
+const authRoutes = require("./routes/authRoutes");// 載入我們剛剛建立的使用者註冊與登入路由模組
+const User = require("./models/User");//載入 User Model，稍後會在啟動伺服器時確認 User 的索引已經初始化。
 
 const fs = require("fs"); /* 載入 Node.js 的檔案系統(讀取、寫入、刪除檔案) */
 const path = require("path"); /* 載入 Node.js 的檔案路徑處理模組 (組合資料夾及檔案的路徑)*/
@@ -21,7 +23,13 @@ app.use(logger);
 app.use(express.json({ limit: "30mb" }));
 app.use(express.static("public")); /* 提供 public 內的 HTML、CSS、JS 檔案 */
 
+app.use(logger);
+app.use(express.json({ limit: "30mb" }));
 
+// 註冊帳號相關 API
+app.use("/api/auth", authRoutes);
+
+app.use(express.static("public"));
 
 
 /* 讀取 JSON 的函式 */
@@ -52,15 +60,6 @@ function getToday() {
     let day = String(today.getDate()).padStart(2, "0"); /* 將數字轉換成字串 */
     return `${year}-${month}-${day}`;
 }
-
-
-
-
-const diaries = readJSON("diaries.json"); /* 呼叫剛才建立的函式，讀取日記資料並儲存在 diaries 變數中 */
-console.log(diaries);/* 將讀取結果輸出到終端機 */
-
-
-
 
 
 app.get("/api/history", (req, res) => { /* 當瀏覽器向 /api/history 發出 GET 請求時就執行 */
@@ -431,9 +430,11 @@ const startServer = async () => {
 
     try {
 
-        await connectDB();
+        await connectDB();// 連線到 MongoDB
+
+        await User.init();// 確認 User 的索引已經初始化，避免在註冊時發生 unique 索引錯誤
         
-        const PORT = Number(process.env.PORT) || 3000;
+        const PORT = Number(process.env.PORT) || 3000;//設定伺服器監聽的埠號，優先使用環境變數 PORT，若沒有設定則預設為 3000
         //	啟動 Express 伺服器
         app.listen(PORT, () => {
             console.log(`Server is running on port ${PORT}`);//輸出訊息到終端機，告訴使用者伺服器已經啟動
