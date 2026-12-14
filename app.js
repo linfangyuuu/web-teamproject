@@ -9,6 +9,9 @@ const connectDB = require("./config/db");//	載入我們剛剛建立的資料庫
 const authRoutes = require("./routes/authRoutes");// 載入我們剛剛建立的使用者註冊與登入路由模組
 const User = require("./models/User");//載入 User Model，稍後會在啟動伺服器時確認 User 的索引已經初始化。
 
+const createSessionMiddleware = require("./config/session");// 載入 session 設定模組
+const sameOrigin = require("./middleware/sameOrigin");// 載入 sameOrigin 中介軟體，檢查請求的來源是否與伺服器相同
+
 const fs = require("fs"); /* 載入 Node.js 的檔案系統(讀取、寫入、刪除檔案) */
 const path = require("path"); /* 載入 Node.js 的檔案路徑處理模組 (組合資料夾及檔案的路徑)*/
 
@@ -24,11 +27,29 @@ app.use(express.json({ limit: "30mb" }));
 app.use(express.static("public")); /* 提供 public 內的 HTML、CSS、JS 檔案 */
 
 app.use(logger);
+
+// 檢查修改資料的 API 請求來源
+app.use("/api", sameOrigin);
+
+// 解析 JSON 請求資料
 app.use(express.json({ limit: "30mb" }));
 
-// 註冊帳號相關 API
+// 建立 Session 管理機制
+app.use("/api", createSessionMiddleware());
+
+// 帳號相關 API
 app.use("/api/auth", authRoutes);
 
+//停用朋友原本的未驗證日記 API
+app.use("/api", (req, res) => {
+
+    return res.status(503).json({
+        success: false,
+        message: "Diary API is being upgraded"
+    });
+
+});
+// 提供前端靜態檔案
 app.use(express.static("public"));
 
 

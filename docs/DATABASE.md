@@ -30,6 +30,45 @@
 | exchanges | Exchange.js | 儲存匿名交換紀錄 |
 | comments | Comment.js | 儲存匿名回覆及閱讀狀態 |
 
+| Collection | 管理方式 | 用途 |
+| :--- | :--- | :--- |
+| `sessions` | `connect-mongo` | 儲存使用者登入狀態 |
+## 階段五：Session 資料管理
+
+使用 express-session 與 connect-mongo 管理登入狀態。
+
+Session 資料儲存於 diaryExchangeProject 資料庫中的 sessions Collection，不另外建立 Mongoose Model。
+
+### sessions Collection
+
+| 欄位 | 說明 |
+|---|---|
+| _id | 套件自動產生的 Session ID |
+| expires | Session 到期時間 |
+| session | 序列化後的 Session 資料 |
+
+實際欄位及格式由 connect-mongo 管理。
+
+### Session 資料內容
+
+- userId：目前登入使用者的 ObjectId 字串。
+- cookie：Cookie 設定及相關資訊。
+- 不重複儲存完整 User Document。
+- 不儲存原始密碼或 passwordHash。
+
+### Session 管理規則
+
+- 登入成功後重新產生 Session ID。
+- 登入狀態儲存至 MongoDB。
+- 帳號切換時重新驗證帳號密碼並建立新的 Session。
+- 登出時刪除對應的 Session。
+- 過期 Session 由 connect-mongo 及 MongoDB TTL 機制清理。
+- Cookie 有效期限暫定為 24 小時。
+- Session Secret 透過 .env 設定，不提交 GitHub。
+
+登入驗證 Middleware 根據 Session 中的 userId 查詢 User Model，並將驗證完成的資料設定至 req.user。
+
+正式日記存取權限仍需由各 API 額外檢查，不可只依賴登入狀態。
 ## 4. 資料關聯
 
 - 一位使用者可以撰寫多篇日記。

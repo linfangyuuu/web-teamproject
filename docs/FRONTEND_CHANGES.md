@@ -171,4 +171,71 @@ F15：登入狀態。
 
 ### 階段 5：登入、登出及帳號切換
 
-待更新。
+#### 後端新增功能
+
+- 新增 config/session.js。
+- 新增 middleware/requireAuth.js。
+- 新增 middleware/sameOrigin.js。
+- 使用 express-session 管理登入狀態。
+- 使用 connect-mongo 將 Session 儲存至 MongoDB。
+- 使用 express-rate-limit 限制註冊及登入請求頻率。
+- 完成登入、登出、取得目前登入者及帳號切換功能。
+
+#### F16：登入頁面
+
+使用 POST /api/auth/login 傳送 username 及 password。
+
+登入成功後由伺服器設定 Session Cookie。
+
+前端不需要自行保存 Session ID 或 JWT。
+
+#### F17：登入狀態確認
+
+網頁重新整理或初始化時，使用 GET /api/auth/me 確認目前登入者。
+
+HTTP 200：使用回傳的 user 資料更新畫面。
+
+HTTP 401：視為尚未登入，引導使用者前往登入頁面。
+
+#### F18：登出功能
+
+使用 POST /api/auth/logout。
+
+成功後清除前端顯示的使用者資料、私人日記畫面及相關快取，返回登入頁面。
+
+不需要透過 JavaScript 手動刪除 HttpOnly Cookie。
+
+#### F19：帳號切換
+
+重新使用登入 API，輸入欲切換帳號的 username 與 password。
+
+切換成功後清除前一個帳號的畫面資料及快取，再重新載入目前帳號的資料。
+
+帳號或密碼驗證失敗時，不應直接將前端目前使用者切換為新帳號。
+
+目前不提供多帳號免密碼切換功能。
+
+#### F20：登入狀態安全
+
+- 不在 localStorage 或 sessionStorage 儲存密碼。
+- 不將前端儲存的 userId 視為已登入的證明。
+- 不直接指定其他使用者 ID 進行日記操作。
+- 前端透過 /api/auth/me 確認登入狀態。
+- 處理 HTTP 401、403、429 等狀態碼。
+- 登入、註冊及登出請求使用與後端相同的網站 Origin。
+
+#### F21：原本日記功能的過渡安排
+
+舊 JSON 日記 API 仍使用固定測試身分，因此在 backend 開發分支暫時停用，回傳 HTTP 503。
+
+後續將逐步替換日記、交換、留言及通知 API。
+
+前端組員目前可以先完成登入、登出、帳號切換及 /me 串接，不必急著修改尚未完成的日記 API。
+
+#### 本機開發注意事項
+
+- 目前使用 http://localhost:3000。
+- 不混用 localhost 與 127.0.0.1 作為瀏覽器網站網址。
+- 前端及後端使用相同 Origin。
+- 正式部署須使用 HTTPS。
+- 新增環境變數請參考 .env.example，所有組員自行產生 Session Secret。

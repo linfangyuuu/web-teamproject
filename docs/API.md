@@ -118,6 +118,121 @@ HTTP Status：201 Created
 | 409 | 登入帳號已存在 |
 | 500 | 伺服器內部錯誤 |
 
+### 使用者登入
+
+- HTTP Method：POST
+- API Path：/api/auth/login
+- Content-Type：application/json
+- 是否需要登入：否
+- 驗證方式：username、password
+- 登入狀態：Session + HttpOnly Cookie
+
+#### Request Body
+
+| 欄位 | 型態 | 必填 |
+|---|---|---|
+| username | String | 是 |
+| password | String | 是 |
+
+範例：
+
+```json
+{
+    "username": "amy01",
+    "password": "MyDiaryPassword2026"
+}
+```
+
+#### Response：登入成功
+
+HTTP 200
+
+```json
+{
+    "success": true,
+    "message": "Login successful",
+    "user": {
+        "id": "ObjectId字串",
+        "username": "amy01",
+        "nickname": "Amy",
+        "country": "Taiwan",
+        "language": "zh-TW"
+    }
+}
+```
+
+登入成功後，伺服器透過 Set-Cookie 設定 diary.sid。
+
+| HTTP Status | 說明 |
+|---|---|
+| 200 | 登入成功 |
+| 400 | 登入資料格式錯誤 |
+| 401 | 帳號或密碼錯誤 |
+| 403 | 請求來源不正確 |
+| 429 | 請求次數過多 |
+| 500 | 伺服器錯誤 |
+
+### 取得目前登入者
+
+- HTTP Method：GET
+- API Path：/api/auth/me
+- 是否需要登入：是
+- Request Body：無
+
+HTTP 200 回傳範例：
+
+```json
+{
+    "success": true,
+    "user": {
+        "id": "ObjectId字串",
+        "username": "amy01",
+        "nickname": "Amy",
+        "country": "Taiwan",
+        "language": "zh-TW"
+    }
+}
+```
+
+未登入或 Session 無效時回傳 HTTP 401。
+
+### 使用者登出
+
+- HTTP Method：POST
+- API Path：/api/auth/logout
+- Request Body：無
+- 功能：刪除伺服器端 Session 並清除 Cookie。
+
+HTTP 200 回傳範例：
+
+```json
+{
+    "success": true,
+    "message": "Logout successful"
+}
+```
+
+### 帳號切換
+
+不另外建立帳號切換 API。
+
+使用 POST /api/auth/login 重新驗證欲切換的帳號。成功後重新產生 Session ID，切換目前登入身分。
+
+一般帳號或密碼驗證失敗時，原本的登入狀態保持不變。
+
+### 通用登入驗證及安全規格
+
+- Session Cookie 名稱：diary.sid。
+- Cookie 有效期限：24 小時。
+- 使用 HttpOnly 及 SameSite=Lax。
+- 正式 HTTPS 環境使用 Secure Cookie。
+- 前端不需要自行取得或儲存 Session ID。
+- 修改資料的 API 請求必須符合 APP_ORIGIN 同源設定。
+- 註冊與登入共用每 IP 15 分鐘 20 次請求限制。
+- 未通過登入驗證的受保護 API 回傳 HTTP 401。
+- 前端自行提供的 userId 不作為登入身分的依據。
+- 舊 JSON 日記 API 暫時停用並回傳 HTTP 503，待正式 API 逐步替換。
+
 #### 注意事項
 
 - API 回傳的 user.id 為 MongoDB ObjectId 的字串表示。
