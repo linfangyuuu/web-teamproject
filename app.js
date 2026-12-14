@@ -1,13 +1,14 @@
+//載入模組
+require("dotenv").config();//將 .env 中的設定載入環境變數
+
 const express = require("express");
 const app = express();
 
+const connectDB = require("./config/db");//	載入我們剛剛建立的資料庫連線函式
 
 
-
-const fs = require("fs"); /* 載入 Node.js 的檔案系統模組 */
-const path = require("path"); /* 載入 Node.js 的檔案路徑處理模組 */
-
-
+const fs = require("fs"); /* 載入 Node.js 的檔案系統(讀取、寫入、刪除檔案) */
+const path = require("path"); /* 載入 Node.js 的檔案路徑處理模組 (組合資料夾及檔案的路徑)*/
 
 
 const logger = (req, res, next) => {
@@ -424,11 +425,31 @@ app.get("/api/diary-pair", (req, res) => {
         received: addAuthor(receivedDiary)
     });
 });
-app.listen(3000, () => {
-    console.log("Server is running on port 3000");
-    console.log("目前執行的檔案：" + __filename);
-    console.log("新版日記伺服器已啟動");
-});
 
+//MongoDB 成功連線之後，才開始接受前端的請求
+const startServer = async () => {
+
+    try {
+
+        await connectDB();
+        
+        const PORT = Number(process.env.PORT) || 3000;
+        //	啟動 Express 伺服器
+        app.listen(PORT, () => {
+            console.log(`Server is running on port ${PORT}`);//輸出訊息到終端機，告訴使用者伺服器已經啟動
+            console.log("目前執行的檔案：" + __filename);
+            console.log("新版日記伺服器已啟動");
+        });
+
+    } catch (error) {
+
+        console.error("Server startup failed:", error.message);
+        process.exit(1);
+
+    }
+
+};
+
+startServer();
 
 
