@@ -21,15 +21,71 @@ const logger = (req, res, next) => {
     next();
 };
 
+const {
+    startExchangeScheduler,
+    runPendingExchanges
+} = require("./services/exchangeScheduler");
+
+const { timingSafeEqual } = require("node:crypto");
 
 app.use(logger);
 app.use(express.json({ limit: "30mb" }));
 app.use(express.static("public")); /* 提供 public 內的 HTML、CSS、JS 檔案 */
 
 app.use(logger);
+app.post("/api/internal/exchange", async (req, res) => {
 
+    const secret = process.env.EXCHANGE_CRON_SECRET;
+
+    if (
+        process.env.EXCHANGE_SCHEDULER_ENABLED !== "true" ||
+        !secret
+    ) {
+        return res.status(503).json({
+            success: false,
+            message: "Exchange scheduler unavailable"
+        });
+    }
+
+    const received = Buffer.from(
+        req.get("Authorization") || ""
+    );
+
+    const expected = Buffer.from(`Bearer ${secret}`);
+
+    if (
+        received.length !== expected.length ||
+        !timingSafeEqual(received, expected)
+    ) {
+        return res.status(401).json({
+            success: false,
+            message: "Unauthorized"
+        });
+    }
+
+    try {
+
+        const results = await runPendingExchanges();
+
+        return res.json({
+            success: true,
+            results: results
+        });
+
+    } catch (error) {
+
+        console.error("Exchange API failed:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Exchange execution failed"
+        });
+    }
+});
 // 檢查修改資料的 API 請求來源
 app.use("/api", sameOrigin);
+
+
 
 // 解析 JSON 請求資料
 app.use(express.json({ limit: "30mb" }));
@@ -461,6 +517,7 @@ const startServer = async () => {
             console.log(`Server is running on port ${PORT}`);//輸出訊息到終端機，告訴使用者伺服器已經啟動
             console.log("目前執行的檔案：" + __filename);
             console.log("新版日記伺服器已啟動");
+            startExchangeScheduler();
         });
 
     } catch (error) {
@@ -471,6 +528,8 @@ const startServer = async () => {
     }
 
 };
+
+
 
 startServer();
 
