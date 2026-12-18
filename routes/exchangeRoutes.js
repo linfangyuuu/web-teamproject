@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const Exchange = require("../models/Exchange"); // 讓我們可以操作 MongoDB 中的交換紀錄
 const requireAuth = require("../middleware/requireAuth"); // 載入登入驗證 Middleware
 require("../models/Diary"); // 載入並註冊 Diary Model，確保 Mongoose 執行 populate() 時可以找到它
@@ -104,5 +105,78 @@ router.get("/received-diary", requireAuth, async (req, res) => {
     }
 
 });
+
+
+
+// 將交換日記標記為已讀
+router.patch("/received-diary/:exchangeId/read", requireAuth, async (req, res) => {
+
+    try
+    {
+        const userId = req.user._id; // 取得目前登入者 ID
+        const exchangeId = req.params.exchangeId; // 取得網址中的 Exchange ID
+
+
+        // 驗證 Exchange ID 格式，不合法就回傳 HTTP 400
+        if (!mongoose.Types.ObjectId.isValid(exchangeId))
+        {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid exchange ID"
+            });
+        }
+
+
+        // 查詢並更新交換紀錄
+        const exchange = await Exchange.findOneAndUpdate(
+            {
+                _id: exchangeId, // ID 符合指定的交換紀錄
+                receiverId: userId // 接收者是目前登入的使用者
+            },
+            {
+                $set: {
+                    isRead: true
+                }
+            },
+            {
+                new: true, // 回傳更新後的 Document
+                runValidators: true // 執行 Schema 驗證規則
+            }
+        );
+
+
+        // 確認是否找到符合條件的交換紀錄，如果沒有找到符合 _id 和 receiverId 的資料，就回傳 404
+        if (!exchange)
+        {
+            return res.status(404).json({
+                success: false,
+                message: "Exchange not found"
+            });
+        }
+
+
+        return res.status(200).json({
+            success: true,
+            message: "Exchange marked as read",
+            exchange: {
+                id: exchange._id,
+                isRead: exchange.isRead
+            }
+        });
+
+    }
+    catch (error)
+    {
+        console.error("Exchange read update failed:", error.name);
+
+        return res.status(500).json({
+            success: false,
+            message: "Server error"
+        });
+    }
+
+});
+
+
 
 module.exports = router;
