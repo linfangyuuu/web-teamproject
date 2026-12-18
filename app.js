@@ -7,6 +7,7 @@ const app = express();
 const connectDB = require("./config/db");//	載入我們剛剛建立的資料庫連線函式
 
 const authRoutes = require("./routes/authRoutes");// 載入我們剛剛建立的使用者註冊與登入路由模組
+const exchangeRoutes = require("./routes/exchangeRoutes"); // require()	:載入其他 JavaScript 模組    ./	:從目前所在的資料夾開始尋找    routes/exchangeRoutes	:載入剛才建立的檔案
 const User = require("./models/User");//載入 User Model，稍後會在啟動伺服器時確認 User 的索引已經初始化。
 
 const createSessionMiddleware = require("./config/session");// 載入 session 設定模組
@@ -39,6 +40,9 @@ app.use("/api", createSessionMiddleware());
 
 // 帳號相關 API
 app.use("/api/auth", authRoutes);
+
+// 註冊交換日記 Router
+app.use("/api", exchangeRoutes);
 
 //停用朋友原本的未驗證日記 API
 app.use("/api", (req, res) => {

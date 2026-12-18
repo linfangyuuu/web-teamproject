@@ -45,7 +45,9 @@ Comment → Exchange → Diary
 | test05 | Emma | 美國 | en |
 | test06 | Alex | 英國 | en |
 
-新建測試帳號的預設密碼皆為 test1234，資料庫使用 bcrypt 儲存密碼雜湊值。
+新建測試帳號的預設密碼皆為 DiaryTest12345678，資料庫使用 bcrypt 儲存密碼雜湊值。
+
+一般模式會保留既有測試帳號的密碼，Reset 模式則會將測試帳號密碼恢復為預設密碼。
 
 ## 5. 測試資料數量
 

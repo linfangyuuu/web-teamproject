@@ -94,7 +94,7 @@ async function seedData()
 
         console.log("預計建立的使用者數量：", testUsers.length);
 
-        const passwordHash = await bcrypt.hash("test1234", 10); // bcrypt.hash() :使用 bcrypt 產生密碼雜湊值    "test1234"	:測試帳號使用的原始密碼    10	:bcrypt 的成本因子（Salt Rounds）
+        const passwordHash = await bcrypt.hash("DiaryTest12345678", 10); // bcrypt.hash() :使用 bcrypt 產生密碼雜湊值    "DiaryTest12345678"	:測試帳號使用的原始密碼    10	:bcrypt 的成本因子（Salt Rounds）
         console.log("測試帳號密碼雜湊完成");
 
 
@@ -110,13 +110,16 @@ async function seedData()
                 { username: user.username }, // 左邊的 username 是 MongoDB 中的欄位名稱，右邊的 user.username 是目前迴圈取得的帳號
                 {
                     $set: {
-                      nickname: user.nickname,
-                       country: user.country,
-                       language: user.language
+                        nickname: user.nickname,
+                        country: user.country,
+                        language: user.language,
+                        ...(resetMode ? { passwordHash: passwordHash } : {}) // 展開運算子    resetMode 為 true：產生包含新密碼雜湊值的物件。    resetMode 為 false：產生空物件
                    },
-                   $setOnInsert: { // 只有在首次新增資料時，才設定指定欄位
-                       passwordHash: passwordHash
-                    }
+                   ...(resetMode ? {} : {
+                        $setOnInsert: { // 只有在首次新增資料時，才設定指定欄位
+                            passwordHash: passwordHash
+                        }
+                   })
                 },
                 {
                     upsert: true, // 找不到符合條件的資料時，自動新增
