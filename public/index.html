@@ -7,10 +7,72 @@
     <link rel="stylesheet" href="css/style.css">
     <script src="js/calendar.js" defer></script> <!-- 載入小日曆的 JavaScript -->
     <script src="js/sidebar.js" defer></script> <!-- 載入留言區的 JavaScript -->
-    <script src="js/drawing.js" defer></script><!--繪畫-->
+    <script src="/vendor/jspdf/jspdf.umd.min.js" defer></script> <!-- PDF 套件 -->
+    <script src="js/drawing.js" defer></script> <!-- 繪畫 -->
+    <script src="js/auth.js" defer></script>
 </head>
 
 <body>
+        <!-- 網站頂部導覽列 -->
+    <header class="site-header">
+        <a href="index.html" class="site-logo">交換日記</a>
+
+        <div class="auth-area">
+            <span id="auth-user" hidden></span>
+
+            <button id="register-btn" type="button" hidden>註冊</button>
+            <button id="login-btn" type="button" hidden>登入</button>
+            <button id="logout-btn" type="button" hidden>登出</button>
+        </div>
+    </header>
+
+    <!-- 登入視窗 -->
+    <dialog id="login-dialog" class="auth-dialog">
+        <button id="close-login" class="auth-close" type="button">×</button>
+
+        <h2>登入帳號</h2>
+
+        <form id="login-form">
+            <label for="login-username">帳號</label>
+            <input id="login-username" type="text"
+                autocomplete="username" required>
+
+            <label for="login-password">密碼</label>
+            <input id="login-password" type="password"
+                autocomplete="current-password" required>
+
+            <p id="login-error" class="auth-error"></p>
+
+            <button type="submit" class="auth-submit">登入</button>
+        </form>
+    </dialog>
+
+    <!-- 註冊視窗 -->
+    <dialog id="register-dialog" class="auth-dialog">
+        <button id="close-register" class="auth-close" type="button">×</button>
+
+        <h2>註冊帳號</h2>
+
+        <form id="register-form">
+            <label for="register-username">帳號</label>
+            <input id="register-username" type="text"
+                minlength="3" maxlength="30"
+                autocomplete="username" required>
+
+            <label for="register-nickname">暱稱</label>
+            <input id="register-nickname" type="text"
+                maxlength="30" required>
+
+            <label for="register-password">密碼</label>
+            <input id="register-password" type="password"
+                minlength="15"
+                autocomplete="new-password" required>
+
+            <p id="register-error" class="auth-error"></p>
+
+            <button type="submit" class="auth-submit">註冊</button>
+        </form>
+    </dialog>
     <!-- 雙信紙歷史日記 -->
     <dialog id="history-dialog">
 
@@ -164,7 +226,8 @@
                 accept="image/*"
                 multiple
                 hidden>
-            <button id="save-diary">上傳日記</button>
+            <button id="save-diary" type="button">儲存草稿</button>
+            <button id="submit-diary" type="button">正式提交</button>
         </aside>
         
     </div>

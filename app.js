@@ -7,12 +7,15 @@ const app = express();
 const connectDB = require("./config/db");//	載入我們剛剛建立的資料庫連線函式
 
 const authRoutes = require("./routes/authRoutes");// 載入我們剛剛建立的使用者註冊與登入路由模組
-const exchangeRoutes = require("./routes/exchangeRoutes"); // require()	:載入其他 JavaScript 模組    ./	:從目前所在的資料夾開始尋找    routes/exchangeRoutes	:載入剛才建立的檔案
 
-const notificationRoutes = require("./routes/notificationRoutes"); // 載入剛才完成的通知 Router
 
-const commentRoutes = require("./routes/commentRoutes"); // 這樣 Express 就能使用剛才建立的留言 API
+const exchangeRoutes = require("./routes/exchangeRoutes"); // 載入交換日記查詢及已讀 API
+const commentRoutes = require("./routes/commentRoutes"); // 載入留言查詢、新增及已讀 API
+const notificationRoutes = require("./routes/notificationRoutes"); // 載入主頁通知 API
 
+
+const diaryRoutes = require("./routes/diaryRoutes");
+const attachmentRoutes = require("./routes/attachmentRoutes");
 const User = require("./models/User");//載入 User Model，稍後會在啟動伺服器時確認 User 的索引已經初始化。
 
 const createSessionMiddleware = require("./config/session");// 載入 session 設定模組
@@ -27,71 +30,23 @@ const logger = (req, res, next) => {
     next();
 };
 
-const {
-    startExchangeScheduler,
-    runPendingExchanges
-} = require("./services/exchangeScheduler");
-
-const { timingSafeEqual } = require("node:crypto");
 
 app.use(logger);
 app.use(express.json({ limit: "30mb" }));
 app.use(express.static("public")); /* 提供 public 內的 HTML、CSS、JS 檔案 */
+// 提供前端 PDF 套件
+app.use("/vendor/jspdf",
+    express.static(path.join(__dirname, "node_modules/jspdf/dist"))
+);
+
+app.use("/vendor/pdfjs",
+    express.static(path.join(__dirname, "node_modules/pdfjs-dist/build"))
+);
 
 app.use(logger);
-app.post("/api/internal/exchange", async (req, res) => {
 
-    const secret = process.env.EXCHANGE_CRON_SECRET;
-
-    if (
-        process.env.EXCHANGE_SCHEDULER_ENABLED !== "true" ||
-        !secret
-    ) {
-        return res.status(503).json({
-            success: false,
-            message: "Exchange scheduler unavailable"
-        });
-    }
-
-    const received = Buffer.from(
-        req.get("Authorization") || ""
-    );
-
-    const expected = Buffer.from(`Bearer ${secret}`);
-
-    if (
-        received.length !== expected.length ||
-        !timingSafeEqual(received, expected)
-    ) {
-        return res.status(401).json({
-            success: false,
-            message: "Unauthorized"
-        });
-    }
-
-    try {
-
-        const results = await runPendingExchanges();
-
-        return res.json({
-            success: true,
-            results: results
-        });
-
-    } catch (error) {
-
-        console.error("Exchange API failed:", error.message);
-
-        return res.status(500).json({
-            success: false,
-            message: "Exchange execution failed"
-        });
-    }
-});
 // 檢查修改資料的 API 請求來源
 app.use("/api", sameOrigin);
-
-
 
 // 解析 JSON 請求資料
 app.use(express.json({ limit: "30mb" }));
@@ -102,6 +57,7 @@ app.use("/api", createSessionMiddleware());
 // 帳號相關 API
 app.use("/api/auth", authRoutes);
 
+
 // 註冊交換日記 Router
 app.use("/api", exchangeRoutes);
 
@@ -110,6 +66,10 @@ app.use("/api", commentRoutes);
 
 // 註冊通知 Router
 app.use("/api", notificationRoutes);
+
+
+app.use("/api/diaries", diaryRoutes);
+app.use("/api/attachments", attachmentRoutes);
 
 //停用朋友原本的未驗證日記 API
 app.use("/api", (req, res) => {
@@ -532,7 +492,6 @@ const startServer = async () => {
             console.log(`Server is running on port ${PORT}`);//輸出訊息到終端機，告訴使用者伺服器已經啟動
             console.log("目前執行的檔案：" + __filename);
             console.log("新版日記伺服器已啟動");
-            startExchangeScheduler();
         });
 
     } catch (error) {
@@ -543,8 +502,6 @@ const startServer = async () => {
     }
 
 };
-
-
 
 startServer();
 

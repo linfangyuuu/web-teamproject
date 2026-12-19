@@ -1,6 +1,8 @@
-// 顯示日期
+// 顯示台灣日期
 document.getElementById("diary-date").textContent =
-    new Date().toLocaleDateString("zh-TW");
+    new Date().toLocaleDateString("zh-TW", {
+        timeZone: "Asia/Taipei"
+    });
 
 // 取得畫布
 const canvas = document.getElementById("drawing-canvas");
@@ -145,80 +147,113 @@ document.getElementById("clear-canvas").onclick = () => {
 };
 
 console.log("手繪功能載入成功");
-// 儲存日記
-// 上傳日記
-// 上傳日記
-document.getElementById("save-diary").onclick = async () => {
+// 防止重複操作
+let diaryBusy = false;
 
+// 儲存草稿
+// 將手繪畫布轉換成 PDF
+function createDrawingPDF() {
+    const { jsPDF } = window.jspdf;
+
+    const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "px",
+        format: [canvas.width, canvas.height],
+        hotfixes: ["px_scaling"]
+    });
+
+    const image = canvas.toDataURL("image/png");
+
+    pdf.addImage(
+        image,
+        "PNG",
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    return pdf.output("datauristring").replace(
+        /^data:application\/pdf[^,]*,/,
+        "data:application/pdf;base64,"
+    );
+}
+async function saveDiary() {
     const diaryData = {
         content: document.getElementById("diary-editor").innerText,
-        drawing: canvas.toDataURL("image/png"),
+        drawing: createDrawingPDF(),
         photos: photos
     };
 
-    try {
-        const response = await fetch("/api/diaries", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(diaryData)
-        });
+    const response = await fetch("/api/diaries", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(diaryData)
+    });
 
-        // 檢查伺服器回應
-        if (!response.ok) {
-            throw new Error("HTTP " + response.status);
-        }
+    const result = await response.json();
 
-        const result = await response.json();
-
-        if (!result.success) {
-            throw new Error("日記寫入失敗");
-        }
-
-    } catch (error) {
-        console.error(error);
-        alert("上傳失敗：" + error.message);
-        return;
-    }
-
-    // 更新通知
-    try {
-        await updateMessages();
-        alert("日記上傳成功！");
-
-    } catch (error) {
-        console.error(error);
-        alert("日記已上傳，但通知更新失敗！");
-    }
-};
-
-// 讀取已儲存的日記
-function loadDiary() {
-    const saved = localStorage.getItem("myDiary");
-
-    if (saved) {
-        const diaryData = JSON.parse(saved);
-        photos = diaryData.photos || [];
-        showPhotos();
-        document.getElementById("diary-date").textContent =
-            diaryData.date;
-
-        document.getElementById("diary-editor").innerHTML =
-            diaryData.content;
-
-        const img = new Image();
-
-        img.onload = () => {
-            ctx.globalCompositeOperation = "source-over";
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0);
-        };
-
-        img.src = diaryData.drawing;
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || "儲存失敗");
     }
 }
 
+// 儲存草稿按鈕
+document.getElementById("save-diary").onclick = async () => {
+    if (!diaryReady || diaryLocked || diaryBusy || photoInput.disabled) return;
+
+    diaryBusy = true;
+    setDiaryEditable(false);
+
+    try {
+        await saveDiary();
+        alert("草稿儲存成功！");
+    } catch (error) {
+        alert("儲存失敗：" + error.message);
+    } finally {
+        diaryBusy = false;
+        setDiaryEditable(diaryReady && !diaryLocked);
+    }
+};
+
+// 正式提交按鈕
+document.getElementById("submit-diary").onclick = async () => {
+    if (!diaryReady || diaryLocked || diaryBusy || photoInput.disabled) return;
+
+    if (!confirm("提交後將無法修改日記，確定提交嗎？")) {
+        return;
+    }
+
+    diaryBusy = true;
+    setDiaryEditable(false);
+
+    try {
+        // 先儲存最新內容
+        await saveDiary();
+
+        // 再正式提交
+        const response = await fetch("/api/diaries/submit", {
+            method: "POST"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "提交失敗");
+        }
+
+        diaryLocked = true;
+        alert("日記提交成功！");
+
+    } catch (error) {
+        alert("提交失敗：" + error.message);
+    } finally {
+        diaryBusy = false;
+        setDiaryEditable(diaryReady && !diaryLocked);
+    }
+};
 
 setTool("text");
 // 圖片相關設定
@@ -355,59 +390,152 @@ function showPhotos() {
     document.getElementById("photo-count").textContent =
         photos.length;
 }
-// 載入今天已儲存的日記
+// 日記是否允許修改
+let diaryReady = false;
+let diaryLocked = false;
+
+// 設定日記操作狀態
+function setDiaryEditable(enabled) {
+    document.getElementById("diary-editor").contentEditable =
+        String(enabled);
+
+    const buttons = [
+    "text-tool", "pen-tool", "eraser-tool",
+    "pen-color", "pen-size", "undo-tool",
+    "clear-canvas", "upload-photo", "save-diary",
+    "submit-diary"
+    ];
+
+    buttons.forEach(id => {
+        document.getElementById(id).disabled = !enabled;
+    });
+
+    photoInput.disabled = !enabled;
+
+    if (!enabled) {
+        setTool("text");
+    }
+
+    document.querySelectorAll(".delete-photo").forEach(button => {
+        button.disabled = !enabled;
+    });
+}
+
+// 從 GridFS 讀取附件
+async function loadAttachment(id) {
+    const response = await fetch(
+        `/api/attachments/${encodeURIComponent(id)}`
+    );
+
+    if (!response.ok) {
+        throw new Error("附件讀取失敗");
+    }
+
+    const blob = await response.blob();
+
+    if (!["image/jpeg", "image/png"].includes(blob.type)) {
+        throw new Error("不支援的圖片格式");
+    }
+
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+}
+
+// 載入 PDF 並還原手繪畫布
+async function restoreDrawing(fileId) {
+    const pdfjs = await import("/vendor/pdfjs/pdf.mjs");
+
+    pdfjs.GlobalWorkerOptions.workerSrc =
+        "/vendor/pdfjs/pdf.worker.mjs";
+
+    const response = await fetch(
+        `/api/attachments/${encodeURIComponent(fileId)}`
+    );
+
+    if (!response.ok) {
+        throw new Error("手繪附件讀取失敗");
+    }
+
+    const data = await response.arrayBuffer();
+
+    const loadingTask = pdfjs.getDocument({ data });
+    const pdf = await loadingTask.promise;
+    try {
+        const page = await pdf.getPage(1);
+
+        const original = page.getViewport({ scale: 1 });
+
+        const viewport = page.getViewport({
+            scale: canvas.width / original.width
+        });
+
+        ctx.globalCompositeOperation = "source-over";
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({
+            canvas: canvas,
+            canvasContext: ctx,
+            viewport: viewport,
+            background: "rgba(0,0,0,0)"
+        }).promise;
+
+    } finally {
+        await loadingTask.destroy();
+    }
+}
+
+// 載入今天的日記
 async function loadTodayDiary() {
-
-    const today = new Date();
-
-    const date = `${today.getFullYear()}-${String(
-        today.getMonth() + 1
-    ).padStart(2, "0")}-${String(
-        today.getDate()
-    ).padStart(2, "0")}`;
+    diaryReady = false;
+    setDiaryEditable(false);
 
     try {
+        const response = await fetch("/api/diaries");
 
-        const response = await fetch(
-            `/api/history?date=${date}`
-        );
+        if (response.status === 401) {
+            throw new Error("請先登入");
+        }
 
         if (!response.ok) {
             throw new Error("讀取日記失敗");
         }
 
-        const diary = await response.json();
+        const result = await response.json();
 
-        if (!diary) return;
-
-        // 還原文字
-        document.getElementById("diary-editor").innerText =
-            diary.content || "";
-
-        // 還原手繪
-        if (diary.drawing) {
-
-            const img = new Image();
-
-            img.onload = function () {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0);
-            };
-
-            img.src = diary.drawing;
+        if (!result.success) {
+            throw new Error("讀取日記失敗");
         }
 
-        // 還原照片
-        photos.length = 0;
+        const diary = result.diary;
 
-        if (Array.isArray(diary.photos)) {
-            photos.push(...diary.photos);
+        if (diary) {
+            document.getElementById("diary-editor").innerText =
+                diary.content || "";
+
+            if (diary.drawing) {
+                await restoreDrawing(diary.drawing);
+            }
+
+            photos = await Promise.all(
+                (diary.photos || []).map(loadAttachment)
+            );
+
+            showPhotos();
+
+            diaryLocked = diary.status !== "draft";
         }
 
-        showPhotos();
+        diaryReady = true;
+        setDiaryEditable(!diaryLocked);
 
     } catch (error) {
-        console.error("載入日記失敗：", error);
+        console.error(error);
+        alert("載入日記失敗：" + error.message);
+        setDiaryEditable(false);
     }
 }
 
