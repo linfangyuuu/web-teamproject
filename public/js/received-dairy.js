@@ -37,14 +37,22 @@ async function markAsRead(exchangeId) { /* 接收交換紀錄 ID */
 /* 取得日記的函式 */
 async function loadReceivedDiary() {
     const response = await fetch("/api/received-diary");
-    const receivedDiary = await response.json();
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        content.textContent = data.message || "日記讀取失敗";
+        commentSection.style.display = "none";
+        return;
+    }
+
+    const receivedDiary = data.exchange;
 
 
     /* 判斷是否收到交換日記 */
     if (receivedDiary === null) {
         content.textContent = "今日尚未收到交換日記";
         commentSection.style.display = "none";
-    return;
+        return;
     }
 
 

@@ -45,6 +45,11 @@ async function startTestServer()
         process.env.PORT = "3001"; // 指定測試伺服器使用 Port 3001
         process.env.APP_ORIGIN = "http://localhost:3001";
         process.env.NODE_ENV = "development"; // 使用開發環境設定，讓本機 HTTP 可以使用登入 Cookie
+
+        process.env.EXCHANGE_SCHEDULER_ENABLED = "false";
+        process.env.EXCHANGE_CRON_SECRET = "";
+
+
         console.log("準備啟動測試伺服器");
 
 
