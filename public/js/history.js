@@ -128,12 +128,95 @@ async function searchDiary() {
             diaryResult.appendChild(img);
         }
 
+
+        /* 顯示日記收到的留言 */
+        await loadHistoryComments(diary._id, request); // loadHistoryComments()	:呼叫剛才建立的留言讀取函式    diary._id	:傳入目前查詢的日記 ID    request	:傳入本次查詢編號，避免快速切換日期時顯示錯誤的留言
+
     } catch (error) {
         if (request !== historyRequest) return;
         diaryResult.textContent = error.message;
         console.error(error);
     }
 }
+
+
+/* 將留言標記為已讀 */
+async function markCommentAsRead(commentId) {
+
+    const response = await fetch(`/api/comments/${commentId}/read`, {
+        method: "PATCH" // 修改既有留言的已讀狀態
+    });
+
+    const result = await response.json(); // 解析後端回傳的資料
+
+    if (!response.ok || !result.success) { // 判斷更新是否失敗
+        console.log(result.message || "留言已讀更新失敗");
+        return;
+    }
+
+    console.log(result);
+}
+
+
+/* 讀取歷史日記的留言 */
+/* 向後端取得留言 */
+async function loadHistoryComments(diaryId, request) { // 建立非同步函式，接收日記 ID 及查詢編號
+
+    const response = await fetch(`/api/diaries/${diaryId}/comments`);
+    const data = await response.json();
+
+    if (request !== historyRequest) return; // 避免舊的查詢結果覆蓋目前選擇的日期
+
+    /* 建立留言顯示區域 */
+    const section = document.createElement("section"); // 動態建立留言區域
+
+    const title = document.createElement("h3"); // 建立留言區標題
+    title.textContent = "收到的留言";
+    section.appendChild(title); // 將標題放入留言區
+
+    /* 判斷留言讀取是否成功 */
+    if (!response.ok || !data.success) { // 判斷 HTTP 請求是否失敗且後端是否執行失敗
+        const message = document.createElement("p"); // 建立錯誤提示段落
+        message.textContent = "留言讀取失敗";
+        section.appendChild(message); // 將提示放入留言區
+        diaryResult.appendChild(section); // 將留言區加入歷史日記畫面
+        return;
+    }
+
+    /* 逐筆顯示留言 */
+    const comments = data.comments; // 取得留言陣列
+
+    if (comments.length === 0) { // 判斷是否沒有留言
+        const message = document.createElement("p");
+        message.textContent = "目前沒有留言";
+        section.appendChild(message);
+
+    } else {
+        for (let i = 0; i < comments.length; i++) {
+
+            let comment = document.createElement("p"); // 為每則留言建立段落
+            let item = comments[i]; // 取得目前正在處理的留言
+
+            comment.textContent =  `${item.user.country}・${item.user.nickname}：${item.content}`;
+
+            section.appendChild(comment); // 將留言加入留言區
+        }
+    }
+
+    diaryResult.appendChild(section); // 將完整留言區顯示在日記下方
+
+
+    /* 將已顯示的未讀留言標記為已讀 */
+    for (let i = 0; i < comments.length; i++) {
+        if (request !== historyRequest) return; // 如果使用者已切換日期，就停止處理
+
+        if (comments[i].isRead === false) { // 判斷這則留言是否尚未閱讀
+            await markCommentAsRead(comments[i].id); // await markCommentAsRead(...) :呼叫後端 API 更新已讀狀態    comments[i].id :取得該則留言的 ID
+        }
+    }
+
+}
+
 
 /* 讀取手繪 PDF */
 async function renderHistoryDrawing(fileId, canvas) {

@@ -75,7 +75,7 @@ router.get("/diaries/:diaryId/comments", requireAuth, async (req, res) => { // "
                 id: comment._id,
                 content: comment.content,
                 createdAt: comment.createdAt,
-
+                isRead: comment.isRead, // 將資料庫中留言的已讀狀態一起回傳給前端
                 user: {
                     nickname: comment.userId.nickname,
                     country: comment.userId.country,
