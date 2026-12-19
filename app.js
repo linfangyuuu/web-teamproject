@@ -9,6 +9,8 @@ const connectDB = require("./config/db");//	載入我們剛剛建立的資料庫
 const authRoutes = require("./routes/authRoutes");// 載入我們剛剛建立的使用者註冊與登入路由模組
 const exchangeRoutes = require("./routes/exchangeRoutes"); // require()	:載入其他 JavaScript 模組    ./	:從目前所在的資料夾開始尋找    routes/exchangeRoutes	:載入剛才建立的檔案
 
+const notificationRoutes = require("./routes/notificationRoutes"); // 載入剛才完成的通知 Router
+
 const commentRoutes = require("./routes/commentRoutes"); // 這樣 Express 就能使用剛才建立的留言 API
 
 const User = require("./models/User");//載入 User Model，稍後會在啟動伺服器時確認 User 的索引已經初始化。
@@ -49,6 +51,9 @@ app.use("/api", exchangeRoutes);
 
 // 註冊留言 Router
 app.use("/api", commentRoutes);
+
+// 註冊通知 Router
+app.use("/api", notificationRoutes);
 
 //停用朋友原本的未驗證日記 API
 app.use("/api", (req, res) => {

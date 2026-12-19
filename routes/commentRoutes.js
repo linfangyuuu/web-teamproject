@@ -205,4 +205,88 @@ router.post("/diaries/:diaryId/comments", requireAuth, async (req, res) => {
 });
 
 
+// 將留言標記為已讀
+router.patch("/comments/:commentId/read", requireAuth, async (req, res) => { // router.patch()	:建立處理 PATCH 請求的路由    "/comments/:commentId/read"	:定義留言已讀 API 路徑    :commentId	:接收網址中的留言 ID    requireAuth	:確認使用者已登入
+
+    try
+    {
+        const userId = req.user._id; // 取得目前登入者的 ID
+        const commentId = req.params.commentId; // 取得網址中的留言 ID
+
+
+        // 驗證留言 ID 格式
+        if (!mongoose.Types.ObjectId.isValid(commentId)) // 判斷留言 ID 是否符合 ObjectId 格式
+        {
+            return res.status(400).json({ // 表示客戶端提供的資料有誤
+                success: false, // 操作失敗
+                message: "Invalid comment ID"
+            });
+        }
+
+
+        // 查詢留言是否存在
+        const comment = await Comment.findById(commentId); // 根據留言的 _id 尋找對應留言
+
+        if (!comment) // 判斷是否找不到留言
+        {
+            return res.status(404).json({ // 回傳找不到資源的 HTTP 狀態碼
+                success: false,
+                message: "Comment not found"
+            });
+        }
+
+
+        // 確認目前登入者是否為日記作者
+        const diary = await Diary.findOne({ // 尋找一筆符合所有條件的日記
+            _id: comment.diaryId, // 必須是這筆留言所屬的日記
+            userId: userId // 日記作者必須是目前登入者
+        })
+        .select("_id"); // 只取得日記 ID
+
+        if (!diary) // 找不到符合條件的日記
+        {
+            return res.status(404).json({ // 拒絕此次操作
+                success: false,
+                message: "Comment not found"
+            });
+        }
+
+
+        // 排除日記作者自己留下的留言
+        if (comment.userId.equals(userId)) // 如果留言者就是目前登入者，使用 .equals() 可以比較兩個 ObjectId 所代表的 ID 值是否相同，而不是比較它們是否為同一個物件
+        {
+            return res.status(404).json({ // 拒絕此次操作
+                success: false,
+                message: "Comment not found"
+            });
+        }
+
+        comment.isRead = true;// 將留言標記為已讀，此時只是修改 Node.js 記憶體中的留言物件，尚未真正更新 MongoDB
+        await comment.save();// 將修改結果儲存至 MongoDB ，讓修改結果持續保存在資料庫中
+
+
+        return res.status(200).json({
+            success: true, // 表示已讀操作成功
+            message: "Comment marked as read",
+            comment: { // 將修改結果整理成物件
+                id: comment._id, // 回傳被修改的留言 ID
+                isRead: comment.isRead // 回傳修改後的已讀狀態
+            }
+        });
+
+
+    }
+    catch (error)
+    {
+        console.error("Comment read update failed:", error.name);
+
+        return res.status(500).json({ // 發生伺服器錯誤時回傳 JSON
+            success: false,
+            message: "Server error"
+        });
+    }
+
+});
+
+
 module.exports = router; // 匯出 Router，讓 app.js 可以載入
