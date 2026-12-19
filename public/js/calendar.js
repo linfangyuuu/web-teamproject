@@ -1,5 +1,15 @@
-const today = new Date(); /* 建立包含目前日期及時間的物件 */
+// 取得台灣目前日期
+function getTaipeiToday() {
+    const date = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).format(new Date());
 
+    return new Date(date + "T00:00:00");
+}
+const today = getTaipeiToday();
 let year = today.getFullYear(); /* 取得目前年份 */
 let month = today.getMonth(); /* 取得目前月份，範圍為 0～11，因此要顯示實際月份時，需要使用 month + 1 */
 
@@ -39,7 +49,7 @@ function renderCalendar() {
         `${year}-${String(month + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
 
             // 取得今天的日期
-        const todayDate = new Date();
+        const todayDate = getTaipeiToday();
         todayDate.setHours(0, 0, 0, 0);
 
         // 取得目前月曆格子的日期
@@ -137,7 +147,7 @@ async function loadHistoryPair() {
     document.getElementById("history-date").textContent = date;
 
     document.getElementById("next-day").disabled =
-        date >= formatHistoryDate(new Date());
+        date >= formatHistoryDate(getTaipeiToday());
 
     document.getElementById("received-author").textContent = "";
     document.getElementById("my-author").textContent = "";
@@ -148,7 +158,7 @@ async function loadHistoryPair() {
     try {
 
         const response = await fetch(
-            "/api/diary-pair?date=" + date
+            "/api/diaries/history?date=" + date
         );
 
         if (!response.ok) {
@@ -216,13 +226,15 @@ function showHistoryPaper(
     paper.appendChild(content);
 
     // 手繪筆跡
-    if (diary.drawing) {
-        const img = document.createElement("img");
-        img.className = "history-drawing";
-        img.src = diary.drawing;
-        img.alt = "手繪筆跡";
-        paper.appendChild(img);
-    }
+if (diary.drawing) {
+    const drawingCanvas = document.createElement("canvas");
+    drawingCanvas.className = "history-drawing";
+    drawingCanvas.style.maxWidth = "100%";
+
+    paper.appendChild(drawingCanvas);
+
+    renderHistoryPDF(diary.drawing, drawingCanvas);
+}
 
     // 日記照片
     const photoArea = document.createElement("section");
@@ -232,7 +244,7 @@ function showHistoryPaper(
 
         diary.photos.forEach(src => {
             const img = document.createElement("img");
-            img.src = src;
+            img.src = `/api/attachments/${encodeURIComponent(src)}`;
             img.alt = "日記照片";
             photoArea.appendChild(img);
         });
@@ -263,3 +275,50 @@ document.getElementById("close-history").onclick = () => {
 
     document.getElementById("history-dialog").close();
 };
+// 顯示歷史日記的 PDF 手繪
+async function renderHistoryPDF(fileId, targetCanvas) {
+    let pdf;
+    let loadingTask;
+
+    try {
+        const pdfjs = await import("/vendor/pdfjs/pdf.mjs");
+
+        pdfjs.GlobalWorkerOptions.workerSrc =
+            "/vendor/pdfjs/pdf.worker.mjs";
+
+        const response = await fetch(
+            `/api/attachments/${encodeURIComponent(fileId)}`
+        );
+
+        if (!response.ok) {
+            throw new Error("手繪讀取失敗");
+        }
+
+        const data = await response.arrayBuffer();
+
+        loadingTask = pdfjs.getDocument({ data });
+        pdf = await loadingTask.promise;
+
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 1.5 });
+
+        targetCanvas.width = Math.ceil(viewport.width);
+        targetCanvas.height = Math.ceil(viewport.height);
+
+        await page.render({
+            canvas: targetCanvas,
+            canvasContext: targetCanvas.getContext("2d"),
+            viewport: viewport
+        }).promise;
+
+    } catch (error) {
+        console.error(error);
+
+        const message = document.createElement("p");
+        message.textContent = "手繪筆跡載入失敗";
+        targetCanvas.replaceWith(message);
+
+    } finally {
+        if (loadingTask) await loadingTask.destroy();
+    }
+}

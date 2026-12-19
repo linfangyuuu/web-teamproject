@@ -7,6 +7,8 @@ const app = express();
 const connectDB = require("./config/db");//	載入我們剛剛建立的資料庫連線函式
 
 const authRoutes = require("./routes/authRoutes");// 載入我們剛剛建立的使用者註冊與登入路由模組
+const diaryRoutes = require("./routes/diaryRoutes");
+const attachmentRoutes = require("./routes/attachmentRoutes");
 const User = require("./models/User");//載入 User Model，稍後會在啟動伺服器時確認 User 的索引已經初始化。
 
 const createSessionMiddleware = require("./config/session");// 載入 session 設定模組
@@ -25,6 +27,14 @@ const logger = (req, res, next) => {
 app.use(logger);
 app.use(express.json({ limit: "30mb" }));
 app.use(express.static("public")); /* 提供 public 內的 HTML、CSS、JS 檔案 */
+// 提供前端 PDF 套件
+app.use("/vendor/jspdf",
+    express.static(path.join(__dirname, "node_modules/jspdf/dist"))
+);
+
+app.use("/vendor/pdfjs",
+    express.static(path.join(__dirname, "node_modules/pdfjs-dist/build"))
+);
 
 app.use(logger);
 
@@ -39,6 +49,8 @@ app.use("/api", createSessionMiddleware());
 
 // 帳號相關 API
 app.use("/api/auth", authRoutes);
+app.use("/api/diaries", diaryRoutes);
+app.use("/api/attachments", attachmentRoutes);
 
 //停用朋友原本的未驗證日記 API
 app.use("/api", (req, res) => {

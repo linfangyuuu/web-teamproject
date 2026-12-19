@@ -65,28 +65,124 @@ daySelect.value = today.getDate(); /* 預設選擇今天 */
 
 
 /* 查詢日記的函式 */
+let historyRequest = 0;
+
 async function searchDiary() {
+    const request = ++historyRequest;
+    const year = yearSelect.value;
+    const month = monthSelect.value.padStart(2, "0");
+    const day = daySelect.value.padStart(2, "0");
+    const selectedDate = `${year}-${month}-${day}`;
 
-    let year = yearSelect.value;
-    let month = monthSelect.value.padStart(2, "0");
-    let day = daySelect.value.padStart(2, "0");
-    let selectedDate = `${year}-${month}-${day}`;
+    diaryResult.textContent = "讀取中...";
 
-    const response = await fetch(`/api/history?date=${selectedDate}`); /* /api/history :後端建立的 API 路由    ?date= :傳遞名為 date 的查詢參數 */
+    try {
+        const response = await fetch(
+            `/api/diaries/history?date=${selectedDate}`
+        );
 
-    const diary = await response.json(); /* 讀取伺服器回傳的 JSON 內容，並將它解析成 JavaScript 資料 */
+        if (response.status === 401) {
+            throw new Error("請先登入");
+        }
 
-    if (diary === null) {
-        diaryResult.textContent = "未上傳日記";
-    } else {
-        diaryResult.textContent = diary.content;
+        if (!response.ok) {
+            throw new Error("日記讀取失敗");
+        }
+
+        const result = await response.json();
+
+        if (request !== historyRequest) return;
+
+        const diary = result.mine;
+
+        diaryResult.innerHTML = "";
+
+        if (!diary) {
+            diaryResult.textContent = "未上傳日記";
+            return;
+        }
+
+        /* 顯示日記文字 */
+        const content = document.createElement("p");
+        content.textContent = diary.content || "";
+        content.style.whiteSpace = "pre-wrap";
+        diaryResult.appendChild(content);
+
+        /* 顯示手繪 */
+        if (diary.drawing) {
+            const canvas = document.createElement("canvas");
+            canvas.style.maxWidth = "100%";
+            diaryResult.appendChild(canvas);
+
+            renderHistoryDrawing(diary.drawing, canvas);
+        }
+
+        /* 顯示照片 */
+        for (const photo of diary.photos || []) {
+            const img = document.createElement("img");
+            img.src = `/api/attachments/${encodeURIComponent(photo)}`;
+            img.style.maxWidth = "100%";
+            img.style.display = "block";
+            img.style.marginTop = "10px";
+
+            diaryResult.appendChild(img);
+        }
+
+    } catch (error) {
+        if (request !== historyRequest) return;
+        diaryResult.textContent = error.message;
+        console.error(error);
     }
 }
 
+/* 讀取手繪 PDF */
+async function renderHistoryDrawing(fileId, canvas) {
+    let loadingTask;
 
+    try {
+        const pdfjs = await import("/vendor/pdfjs/pdf.mjs");
 
+        pdfjs.GlobalWorkerOptions.workerSrc =
+            "/vendor/pdfjs/pdf.worker.mjs";
 
+        const response = await fetch(
+            `/api/attachments/${encodeURIComponent(fileId)}`
+        );
 
+        if (!response.ok) {
+            throw new Error("手繪讀取失敗");
+        }
+
+        const data = await response.arrayBuffer();
+
+        loadingTask = pdfjs.getDocument({ data });
+
+        const pdf = await loadingTask.promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 1.5 });
+
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+
+        await page.render({
+            canvas: canvas,
+            canvasContext: canvas.getContext("2d"),
+            viewport: viewport
+        }).promise;
+
+    } catch (error) {
+        console.error(error);
+
+        const message = document.createElement("p");
+        message.textContent = "手繪載入失敗";
+        canvas.replaceWith(message);
+
+    } finally {
+        if (loadingTask) {
+            await loadingTask.destroy();
+        }
+    }
+}
 /* 事件監聽 */
 yearSelect.addEventListener("change", function () {/* 下拉選單使用 change 事件，當使用者改變選項時觸發 */
     updateDays();
