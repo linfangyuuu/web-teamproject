@@ -11,7 +11,7 @@ const today = new Date();
 for (let i = 2020; i <= today.getFullYear(); i++) { /* 從 2020 年建立到目前的年份選項 */
     let option = document.createElement("option"); /* 建立一個新的下拉選項 */
     option.value = i; /* 選項實際儲存的年份 */
-    option.textContent = `${i} 年`;
+    option.textContent = `${i} ${t("year")}`.trim();
     yearSelect.appendChild(option); /* 預設選擇目前的年份 */
 }
 
@@ -23,7 +23,7 @@ yearSelect.value = today.getFullYear();
 for (let i = 1; i <= 12; i++) {
     let option = document.createElement("option");
     option.value = i;
-    option.textContent = `${i} 月`;
+    option.textContent = `${i} ${t("month")}`.trim();
     monthSelect.appendChild(option);
 }
 
@@ -46,7 +46,7 @@ function updateDays() {
     for (let i = 1; i <= totalDays; i++) {
         let option = document.createElement("option");
         option.value = i;
-        option.textContent = `${i} 日`;
+        option.textContent = `${i} ${t("day")}`.trim();
         daySelect.appendChild(option);
     }
 
@@ -74,7 +74,7 @@ async function searchDiary() {
     const day = daySelect.value.padStart(2, "0");
     const selectedDate = `${year}-${month}-${day}`;
 
-    diaryResult.textContent = "讀取中...";
+    translateElement(diaryResult, "loading");
 
     try {
         const response = await fetch(
@@ -82,11 +82,11 @@ async function searchDiary() {
         );
 
         if (response.status === 401) {
-            throw new Error("請先登入");
+            throw new Error(t("loginRequired"));
         }
 
         if (!response.ok) {
-            throw new Error("日記讀取失敗");
+            throw new Error(t("diaryReadFailed"));
         }
 
         const result = await response.json();
@@ -95,10 +95,11 @@ async function searchDiary() {
 
         const diary = result.mine;
 
+        diaryResult.removeAttribute("data-i18n");
         diaryResult.innerHTML = "";
 
         if (!diary) {
-            diaryResult.textContent = "未上傳日記";
+            translateElement(diaryResult, "noDiary");
             return;
         }
 
@@ -134,7 +135,8 @@ async function searchDiary() {
 
     } catch (error) {
         if (request !== historyRequest) return;
-        diaryResult.textContent = error.message;
+        diaryResult.removeAttribute("data-i18n");
+        diaryResult.textContent = error.message; // 避免翻譯標記覆蓋日記正文、圖片及手繪畫布
         console.error(error);
     }
 }
@@ -150,7 +152,7 @@ async function markCommentAsRead(commentId) {
     const result = await response.json(); // 解析後端回傳的資料
 
     if (!response.ok || !result.success) { // 判斷更新是否失敗
-        console.log(result.message || "留言已讀更新失敗");
+        console.log(result.message || t("commentReadUpdateFailed"));
         return;
     }
 
@@ -171,13 +173,13 @@ async function loadHistoryComments(diaryId, request) { // 建立非同步函式�
     const section = document.createElement("section"); // 動態建立留言區域
 
     const title = document.createElement("h3"); // 建立留言區標題
-    title.textContent = "收到的留言";
+    translateElement(title, "receivedComments");
     section.appendChild(title); // 將標題放入留言區
 
     /* 判斷留言讀取是否成功 */
     if (!response.ok || !data.success) { // 判斷 HTTP 請求是否失敗且後端是否執行失敗
         const message = document.createElement("p"); // 建立錯誤提示段落
-        message.textContent = "留言讀取失敗";
+        translateElement(message, "commentReadFailed");
         section.appendChild(message); // 將提示放入留言區
         diaryResult.appendChild(section); // 將留言區加入歷史日記畫面
         return;
@@ -188,7 +190,7 @@ async function loadHistoryComments(diaryId, request) { // 建立非同步函式�
 
     if (comments.length === 0) { // 判斷是否沒有留言
         const message = document.createElement("p");
-        message.textContent = "目前沒有留言";
+        translateElement(message, "noDiaryComments");
         section.appendChild(message);
 
     } else {
@@ -197,7 +199,11 @@ async function loadHistoryComments(diaryId, request) { // 建立非同步函式�
             let comment = document.createElement("p"); // 為每則留言建立段落
             let item = comments[i]; // 取得目前正在處理的留言
 
-            comment.textContent =  `${item.user.country}・${item.user.nickname}：${item.content}`;
+            translateCountryElement(
+                comment,
+                item.user.country,
+                `・${item.user.nickname}：${item.content}`
+            );
 
             section.appendChild(comment); // 將留言加入留言區
         }
@@ -233,7 +239,7 @@ async function renderHistoryDrawing(fileId, canvas) {
         );
 
         if (!response.ok) {
-            throw new Error("手繪讀取失敗");
+            throw new Error(t("drawingReadFailed"));
         }
 
         const data = await response.arrayBuffer();
@@ -257,7 +263,7 @@ async function renderHistoryDrawing(fileId, canvas) {
         console.error(error);
 
         const message = document.createElement("p");
-        message.textContent = "手繪載入失敗";
+        translateElement(message, "drawingLoadFailed");
         canvas.replaceWith(message);
 
     } finally {
@@ -282,3 +288,19 @@ daySelect.addEventListener("change", function () {
 });
 
 searchDiary();
+
+
+// 三個迴圈分別更新年份、月份及日期的顯示文字，不改變目前選擇的日期，也不重新呼叫歷史日記 API
+document.addEventListener("languagechange", function () {
+    for (const option of yearSelect.options) {
+        option.textContent = `${option.value} ${t("year")}`.trim();
+    }
+
+    for (const option of monthSelect.options) {
+        option.textContent = `${option.value} ${t("month")}`.trim();
+    }
+
+    for (const option of daySelect.options) {
+        option.textContent = `${option.value} ${t("day")}`.trim();
+    }
+});

@@ -678,3 +678,42 @@ body {
     filter: grayscale(100%);
     cursor: not-allowed;
 }
+
+.auth-error {
+    color: #b42318;
+    font-size: 14px;
+    margin: 0;
+}
+
+
+
+/* ===== 控制語言切換按鈕的外觀 ===== */
+#language-btn {
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: white;
+    color: #51483b;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+
+#language-btn:hover {
+    background-color: #f0e8dc;
+}
+
+.auth-dialog select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d5c8b8;
+    border-radius: 6px;
+    background-color: white;
+    font-size: 16px;
+}
+
+.auth-dialog {
+    max-height: 90vh;
+    overflow-y: auto;
+}

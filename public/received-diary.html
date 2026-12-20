@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>今日交換到的日記</title>
+    <title data-i18n="receivedDiary">今日交換到的日記</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/i18n.js" defer></script>
     <script src="js/received-dairy.js" defer></script>
 </head>
 
@@ -12,7 +13,7 @@
 
     <main class="received-page">
 
-        <h1>今日交換到的日記</h1>
+        <h1 data-i18n="receivedDiary">今日交換到的日記</h1>
 
         <section id="received-diary">
 
@@ -30,14 +31,16 @@
 
         <section id="comment-section">
 
-            <h3>評論與留言</h3>
+            <h3 data-i18n="commentsTitle">評論與留言</h3>
 
             <div id="diary-comments"></div> <!-- 顯示已存在的留言 -->
 
             <textarea id="comment-input"
+                      data-i18n-placeholder="commentPlaceholder"
                       placeholder="寫下你想對日記作者說的話……"></textarea>
 
-            <button id="send-comment">送出留言</button>
+            <button id="send-comment"
+                    data-i18n="sendComment">送出留言</button>
 
         </section>
 

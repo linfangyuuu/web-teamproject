@@ -4,6 +4,24 @@ const User = require("../models/User");//載入 User Model，並將其存放在 
 
 const router = express.Router();//建立獨立的 Router 物件
 
+
+// 允許註冊的國家清單
+const ALLOWED_COUNTRIES = [
+    "Taiwan",
+    "China",
+    "Hong Kong",
+    "Macao",
+    "Singapore",
+    "Malaysia",
+    "Philippines",
+    "Brunei",
+    "Central Indonesia",
+    "Western Australia",
+    "Mongolia UTC+8",
+    "Russia UTC+8"
+];
+
+
 const requireAuth = require("../middleware/requireAuth");//載入登入驗證 Middleware
 const { rateLimit } = require("express-rate-limit");//使用物件解構取得請求頻率限制函式
 
@@ -106,10 +124,10 @@ router.post("/register", authLimiter, async (req, res) => {
             });
         }
         //檢查國家欄位長度
-        if (normalizedCountry.length > 50) {
+        if (!ALLOWED_COUNTRIES.includes(normalizedCountry)) { // includes() 會檢查使用者選擇的國家是否存在於允許清單。如果不存在，就拒絕註冊
             return res.status(400).json({
                 success: false,
-                message: "Country must not exceed 50 characters"
+                message: "Invalid country or region"
             });
         }
         //檢查語言欄位是否為 "zh-TW" 或 "en" 
