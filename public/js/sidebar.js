@@ -24,24 +24,33 @@ async function updateMessages() {
     /* 收到交換日記的提醒 */
     if (data.unreadExchangeCount > 0) { /* 已收到交換日記且使用者尚未閱讀 */
         receivedReminder.style.display = "block";
-        receivedReminder.textContent = `收到 ${data.unreadExchangeCount} 篇尚未閱讀的交換日記`;
+        receivedReminder.removeAttribute("data-i18n"); // removeAttribute() :是為了避免原本的靜態翻譯標記覆蓋掉動態顯示的未讀數量。
+
+        receivedReminder.textContent =
+            currentLanguage === "en"
+                ? `You have ${data.unreadExchangeCount} unread exchanged ${data.unreadExchangeCount === 1 ? "diary" : "diaries"}`
+                : `收到 ${data.unreadExchangeCount} 篇尚未閱讀的交換日記`;
     } else {
         receivedReminder.style.display = "none";
     }
 
     /* 顯示尚未閱讀的留言 */
+    messageList.removeAttribute("data-i18n");
     messageList.innerHTML = "";
 
     if (data.unreadComments.length === 0) {
-        messageList.textContent = "目前沒有新留言";
+        translateElement(messageList, "noComments");
     } else {
         for (let i = 0; i < data.unreadComments.length; i++) {
             
             let comment = document.createElement("p"); /* 建立一個新的段落元素 */
             let item = data.unreadComments[i]; /* 取得目前迴圈正在處理的留言物件 */
             
-            comment.textContent =
-                `${item.country}・${item.nickname}：${item.content}`; /* 將國家、暱稱、留言內容組合成一段文字 */
+            translateCountryElement(
+                comment,
+                item.country,
+                `・${item.nickname}：${item.content}`
+            ); // 只翻譯國家名稱，不翻譯使用者暱稱或留言內容
 
             messageList.appendChild(comment); /* 將建立好的段落加入主頁留言區 */
         }
@@ -59,3 +68,9 @@ window.addEventListener("focus", function () {
 
 
 setInterval(updateMessages, 5000); /* 每隔固定時間 (5000 毫秒/ 5秒) 重複執行函式 */
+
+
+// 當語言改變時，重新取得通知並使用目前語言顯示
+document.addEventListener("languagechange", function () {
+    updateMessages();
+});

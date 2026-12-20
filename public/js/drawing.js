@@ -1,8 +1,15 @@
 // 顯示台灣日期
-document.getElementById("diary-date").textContent =
-    new Date().toLocaleDateString("zh-TW", {
-        timeZone: "Asia/Taipei"
-    });
+function renderDiaryDate() {
+    document.getElementById("diary-date").textContent =
+        new Date().toLocaleDateString(currentLanguage, { // currentLanguage :決定日期的顯示語言
+            timeZone: "Asia/Taipei" // 固定使用台灣時區
+        });
+}
+
+renderDiaryDate();
+
+document.addEventListener("languagechange", renderDiaryDate); // languagechange :負責在切換語言時重新顯示日期。
+
 
 // 取得畫布
 const canvas = document.getElementById("drawing-canvas");
@@ -196,7 +203,7 @@ async function saveDiary() {
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-        throw new Error(result.message || "儲存失敗");
+        throw new Error(t("saveFailed"));
     }
 }
 
@@ -209,9 +216,9 @@ document.getElementById("save-diary").onclick = async () => {
 
     try {
         await saveDiary();
-        alert("草稿儲存成功！");
+        alert(t("saveSuccess"));
     } catch (error) {
-        alert("儲存失敗：" + error.message);
+        alert(t("saveFailed") + ": " + error.message);
     } finally {
         diaryBusy = false;
         setDiaryEditable(diaryReady && !diaryLocked);
@@ -222,7 +229,7 @@ document.getElementById("save-diary").onclick = async () => {
 document.getElementById("submit-diary").onclick = async () => {
     if (!diaryReady || diaryLocked || diaryBusy || photoInput.disabled) return;
 
-    if (!confirm("提交後將無法修改日記，確定提交嗎？")) {
+    if (!confirm(t("submitConfirm"))) {
         return;
     }
 
@@ -241,14 +248,14 @@ document.getElementById("submit-diary").onclick = async () => {
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            throw new Error(result.message || "提交失敗");
+            throw new Error(t("submitFailed"));
         }
 
         diaryLocked = true;
-        alert("日記提交成功！");
+        alert(t("submitSuccess"));
 
     } catch (error) {
-        alert("提交失敗：" + error.message);
+        alert(t("submitFailed") + ": " + error.message);
     } finally {
         diaryBusy = false;
         setDiaryEditable(diaryReady && !diaryLocked);
@@ -274,7 +281,7 @@ photoInput.addEventListener("change", async () => {
     const files = Array.from(photoInput.files);
 
     if (photos.length + files.length > MAX_PHOTOS) {
-        alert("最多只能上傳五張圖片！");
+        alert(t("photoLimit"));
         photoInput.value = "";
         return;
     }
@@ -295,7 +302,7 @@ photoInput.addEventListener("change", async () => {
         showPhotos();
 
     } catch (error) {
-        alert("圖片讀取失敗！");
+        alert(t("photoReadFailed"));
         showPhotos();
 
     } finally {
@@ -368,7 +375,7 @@ function showPhotos() {
 
         const img = document.createElement("img");
         img.src = src;
-        img.alt = "日記照片 " + (index + 1);
+        img.alt = t("diaryPhotos") + " " + (index + 1);
 
         const button = document.createElement("button");
         button.className = "delete-photo";
@@ -428,13 +435,13 @@ async function loadAttachment(id) {
     );
 
     if (!response.ok) {
-        throw new Error("附件讀取失敗");
+        throw new Error(t("attachmentFailed"));
     }
 
     const blob = await response.blob();
 
     if (!["image/jpeg", "image/png"].includes(blob.type)) {
-        throw new Error("不支援的圖片格式");
+        throw new Error(t("unsupportedImage"));
     }
 
     return new Promise((resolve, reject) => {
@@ -457,7 +464,7 @@ async function restoreDrawing(fileId) {
     );
 
     if (!response.ok) {
-        throw new Error("手繪附件讀取失敗");
+        throw new Error(t("drawingAttachmentFailed"));
     }
 
     const data = await response.arrayBuffer();
@@ -497,17 +504,17 @@ async function loadTodayDiary() {
         const response = await fetch("/api/diaries");
 
         if (response.status === 401) {
-            throw new Error("請先登入");
+            throw new Error(t("loginRequired"));
         }
 
         if (!response.ok) {
-            throw new Error("讀取日記失敗");
+            throw new Error(t("diaryReadFailed"));
         }
 
         const result = await response.json();
 
         if (!result.success) {
-            throw new Error("讀取日記失敗");
+            throw new Error(t("diaryReadFailed"));
         }
 
         const diary = result.diary;
@@ -534,7 +541,7 @@ async function loadTodayDiary() {
 
     } catch (error) {
         console.error(error);
-        alert("載入日記失敗：" + error.message);
+        alert(t("diaryLoadFailed") + ": " + error.message);
         setDiaryEditable(false);
     }
 }

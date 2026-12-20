@@ -26,7 +26,10 @@ function renderCalendar() {
     const title = document.getElementById("calendar-title");
     const days = document.getElementById("calendar-days");
 
-    title.textContent = `${year} 年 ${month + 1} 月`;
+    title.textContent = new Intl.DateTimeFormat(currentLanguage, { // Intl.DateTimeFormat()	:根據指定語言格式化日期    currentLanguage	:目前網站使用的語言
+        year: "numeric", // 顯示完整年份
+        month: "long" // 顯示完整月份名稱
+    }).format(new Date(year, month, 1)); // format()	:將日期轉換成文字
 
     days.innerHTML = ""; /* 清除原本的日期格子，避免重複產生 */
 
@@ -152,8 +155,13 @@ async function loadHistoryPair() {
     document.getElementById("received-author").textContent = "";
     document.getElementById("my-author").textContent = "";
 
-    document.getElementById("received-paper").textContent = "讀取中...";
-    document.getElementById("my-paper").textContent = "讀取中...";
+    translateElement(
+        document.getElementById("received-paper"), "loading"
+    );
+
+    translateElement(
+        document.getElementById("my-paper"), "loading"
+    );
 
     try {
 
@@ -162,7 +170,7 @@ async function loadHistoryPair() {
         );
 
         if (!response.ok) {
-            throw new Error("讀取失敗");
+            throw new Error(t("readFailed"));
         }
 
         const data = await response.json();
@@ -174,8 +182,8 @@ async function loadHistoryPair() {
             "received-paper",
             "received-author",
             data.received,
-            "交換對象",
-            "當天沒有收到交換日記。"
+            t("exchangePartner"),
+            "noHistoryReceived"
         );
 
         // 右邊：自己的日記
@@ -184,7 +192,7 @@ async function loadHistoryPair() {
             "my-author",
             data.mine,
             data.myNickname,
-            "當天尚未上傳日記。"
+            "noHistoryMine"
         );
 
     } catch (error) {
@@ -193,11 +201,13 @@ async function loadHistoryPair() {
 
         console.error(error);
 
-        document.getElementById("received-paper").textContent =
-            "讀取失敗";
+        translateElement(
+            document.getElementById("received-paper"), "readFailed"
+        );
 
-        document.getElementById("my-paper").textContent =
-            "讀取失敗";
+        translateElement(
+            document.getElementById("my-paper"), "readFailed"
+        );
     }
 }
 
@@ -209,13 +219,15 @@ function showHistoryPaper(
     const paper = document.getElementById(paperId);
     const author = document.getElementById(authorId);
 
-    paper.innerHTML = "";
+    paper.removeAttribute("data-i18n"); // 清除之前的翻譯標記，避免覆蓋日記正文
+    paper.innerHTML = ""; // 清除上一次顯示的日記
 
-    author.textContent =
-        (diary?.nickname || defaultName) + " 的日記";
+    const authorName = diary?.nickname || defaultName; // authorName	:取得作者暱稱
+
+    author.textContent = authorName + t("diaryOf"); // t("diaryOf")	:根據語言顯示「的日記」或 's Diary
 
     if (!diary) {
-        paper.textContent = emptyMessage;
+        translateElement(paper, emptyMessage); // 顯示沒有日記時的翻譯提示
         return;
     }
 
@@ -245,7 +257,7 @@ if (diary.drawing) {
         diary.photos.forEach(src => {
             const img = document.createElement("img");
             img.src = `/api/attachments/${encodeURIComponent(src)}`;
-            img.alt = "日記照片";
+            img.alt = t("diaryPhotos");
             photoArea.appendChild(img);
         });
     }
@@ -291,7 +303,7 @@ async function renderHistoryPDF(fileId, targetCanvas) {
         );
 
         if (!response.ok) {
-            throw new Error("手繪讀取失敗");
+            throw new Error(t("drawingReadFailed"));
         }
 
         const data = await response.arrayBuffer();
@@ -315,10 +327,20 @@ async function renderHistoryPDF(fileId, targetCanvas) {
         console.error(error);
 
         const message = document.createElement("p");
-        message.textContent = "手繪筆跡載入失敗";
+        translateElement(message, "drawingLoadFailed");
         targetCanvas.replaceWith(message);
 
     } finally {
         if (loadingTask) await loadingTask.destroy();
     }
 }
+
+
+/* 讓日曆即時切換語言 */
+document.addEventListener("languagechange", function () {
+    renderCalendar(); // 重新顯示目前月份
+
+    if (document.getElementById("history-dialog").open) { // 判斷歷史日記視窗是否開啟
+        loadHistoryPair(); // 如果視窗正在開啟，重新取得並顯示雙方日記
+    }
+});

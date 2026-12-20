@@ -45,7 +45,7 @@ async function loadReceivedDiary() {
     const data = await response.json();
 
     if (!response.ok || !data.success) {
-        content.textContent = data.message || "日記讀取失敗";
+        translateElement(content, "diaryReadFailed");
         commentSection.style.display = "none";
         return;
     }
@@ -55,7 +55,7 @@ async function loadReceivedDiary() {
 
     /* 判斷是否收到交換日記 */
     if (receivedDiary === null) {
-        content.textContent = "目前尚未收到交換日記，請稍後再查看。";
+        translateElement(content, "noReceivedDiary");
         commentSection.style.display = "none";
         return;
     }
@@ -63,8 +63,12 @@ async function loadReceivedDiary() {
 
     currentDiaryId = receivedDiary.diary.id; /* 送出留言時便知道要將留言儲存在哪篇日記下方 */
 
-    author.textContent = `${receivedDiary.diary.author.country}・${receivedDiary.diary.author.nickname}`; // 取得作者國家
-    date.textContent = receivedDiary.date;
+    translateCountryElement(
+        author,
+        receivedDiary.diary.author.country,
+        `・${receivedDiary.diary.author.nickname}`
+    );
+    content.removeAttribute("data-i18n"); // 避免語言切換時，使用者撰寫的日記被翻譯提示覆蓋
     content.textContent = receivedDiary.diary.content;
 
     /* 顯示交換日記的手寫內容 */
@@ -90,8 +94,11 @@ async function loadReceivedDiary() {
 /* 確認是否有手寫附件 */
 async function renderReceivedDrawing(fileId) { // 接收手寫 PDF 的附件 ID
 
-    diaryDrawing.innerHTML = ""; // 清除原本的手寫內容
+    diaryDrawing.removeAttribute("data-i18n"); // 清除原本的手寫內容
 
+    diaryComments.removeAttribute("data-i18n");
+    diaryComments.innerHTML = "";
+    
     if (!fileId) { // 判斷該篇日記是否沒有手寫附件
         return;
     }
@@ -192,7 +199,11 @@ async function loadComments(diaryId) {
             let comment = document.createElement("p"); // 建立新的段落元素
             let item = comments[i]; // 取得目前正在處理的留言
 
-            comment.textContent = `${item.user.country}・${item.user.nickname}：${item.content}`;
+            translateCountryElement(
+                comment,
+                item.user.country,
+                `・${item.user.nickname}：${item.content}`
+            );
 
             diaryComments.appendChild(comment);
         }

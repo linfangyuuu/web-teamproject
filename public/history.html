@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>過往日記</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/i18n.js" defer></script>
     <script src="js/history.js" defer></script> <!-- 載入小日曆的 JavaScript -->
 </head>
 
@@ -12,7 +13,7 @@
 
     <main class="history-page">
 
-        <h1>查看過往日記</h1>
+        <h1 data-i18n="history">查看過往日記</h1>
 
         <div class="date-select">
 
@@ -22,7 +23,7 @@
 
         </div>
 
-        <div id="diary-result">
+        <div id="diary-result" data-i18n="selectDate">
             請選擇日期
         </div>
 

@@ -9,6 +9,14 @@ const registerDialog = document.getElementById("register-dialog");
 const loginForm = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
 
+
+const registerLanguage = document.getElementById("register-language"); // 取得註冊視窗的語言下拉選單。
+
+registerLanguage.addEventListener("change", function () { // change 監聽使用者是否改變選項
+    setLanguage(this.value); // this.value 取得 zh-TW 或 en ，呼叫 setLanguage()，網頁中所有翻譯標記立即切換
+});
+
+
 /* 開啟登入及註冊視窗 */
 loginBtn.onclick = () => {
     document.getElementById("login-error").textContent = "";
@@ -43,13 +51,15 @@ async function checkAuth() {
         }
 
         if (!response.ok) {
-            throw new Error("無法取得登入狀態");
+            throw new Error(t("authFailed"));
         }
 
         const result = await response.json();
         const user = result.user || result;
 
-        authUser.textContent = `你好，${user.nickname || user.username || "使用者"}`;
+        setLanguage(user.language); // user.language 是後端從 MongoDB 取得的使用者語言設定，即使使用者換一台電腦登入，也能自動套用註冊時選擇的語言
+
+        authUser.textContent = `${t("hello")}，${user.nickname || user.username || t("user")}`;
         authUser.hidden = false;
         logoutBtn.hidden = false;
         loginBtn.hidden = true;
@@ -57,7 +67,7 @@ async function checkAuth() {
 
     } catch (error) {
         console.error(error);
-        authUser.textContent = "登入狀態讀取失敗";
+        authUser.textContent = t("authFailed");
         authUser.hidden = false;
     }
 }
@@ -87,7 +97,7 @@ loginForm.addEventListener("submit", async function (event) {
         const result = await response.json();
 
         if (!response.ok || result.success === false) {
-            throw new Error(result.message || "登入失敗");
+            throw new Error(result.message || t("loginFailed"));
         }
 
         loginForm.reset();
@@ -102,6 +112,7 @@ loginForm.addEventListener("submit", async function (event) {
     }
 });
 
+
 /* 註冊功能 */
 registerForm.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -112,11 +123,13 @@ registerForm.addEventListener("submit", async function (event) {
     errorMessage.textContent = "";
     submitBtn.disabled = true;
 
-    const username = document.getElementById("register-username").value.trim();
-    const nickname = document.getElementById("register-nickname").value.trim();
-    const password = document.getElementById("register-password").value;
-
     try {
+        const username = document.getElementById("register-username").value.trim();
+        const nickname = document.getElementById("register-nickname").value.trim();
+        const password = document.getElementById("register-password").value;
+        const country = document.getElementById("register-country").value;
+        const language = document.getElementById("register-language").value;
+
         const response = await fetch("/api/auth/register", {
             method: "POST",
             headers: {
@@ -126,21 +139,22 @@ registerForm.addEventListener("submit", async function (event) {
                 username,
                 nickname,
                 password,
-                country: "",
-                language: "zh-TW"
+                country,
+                language
             })
         });
 
         const result = await response.json();
 
         if (!response.ok || result.success === false) {
-            throw new Error(result.message || "註冊失敗");
+            throw new Error(result.message || t("registerFailed"));
         }
 
         registerForm.reset();
+        setLanguage(language);
         registerDialog.close();
 
-        alert("註冊成功，請登入！");
+        alert(t("registerSuccess"));
 
         document.getElementById("login-username").value = username;
         loginDialog.showModal();
@@ -152,9 +166,10 @@ registerForm.addEventListener("submit", async function (event) {
     }
 });
 
+
 /* 登出功能 */
 logoutBtn.onclick = async function () {
-    if (!confirm("確定要登出嗎？尚未儲存的日記可能會遺失。")) return;
+    if (!confirm(t("logoutConfirm"))) return;
 
     logoutBtn.disabled = true;
 
@@ -164,7 +179,7 @@ logoutBtn.onclick = async function () {
         });
 
         if (!response.ok) {
-            throw new Error("登出失敗");
+            throw new Error(t("logoutFailed"));
         }
 
         location.reload();
@@ -175,6 +190,27 @@ logoutBtn.onclick = async function () {
         logoutBtn.disabled = false;
     }
 };
+
+
+const languageBtn = document.getElementById("language-btn"); // 取得首頁語言按鈕
+
+function updateLanguageButton() { // 更新按鈕顯示文字
+    languageBtn.textContent =
+        currentLanguage === "zh-TW" ? "EN" : "中";
+}
+
+languageBtn.addEventListener("click", function () {
+    const nextLanguage = currentLanguage === "zh-TW" ? "en" : "zh-TW"; // 判斷要切換成哪一種語言
+
+    setLanguage(nextLanguage); // 執行全頁語言切換
+});
+
+document.addEventListener("languagechange", function () { // 語言改變時同步更新按鈕
+    updateLanguageButton();
+});
+
+updateLanguageButton();
+
 
 /* 網頁開啟時檢查登入狀態 */
 checkAuth();
