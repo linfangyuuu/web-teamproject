@@ -103,7 +103,12 @@ async function searchDiary() {
             return;
         }
 
+        /* 顯示我的日記標題 */
+        const diaryTitle = document.createElement("h3");
+        translateElement(diaryTitle, "myDiary");
+        diaryResult.appendChild(diaryTitle);
         /* 顯示日記文字 */
+
         const content = document.createElement("p");
         content.textContent = diary.content || "";
         content.style.whiteSpace = "pre-wrap";
