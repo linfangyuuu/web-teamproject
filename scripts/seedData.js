@@ -21,9 +21,28 @@ async function seedData()
 {
     console.log("開始建立測試資料");
     const resetMode = process.argv.includes("--reset"); // "--reset" :我們自訂的命令列參數
+    const integrationMode = process.argv.includes("--integration");
+
+    // 不允許整合測試模式執行測資重設，避免誤刪團隊測試資料
+    //如果同時啟用了整合模式和重設模式，就拒絕執行。
+    if (integrationMode && resetMode) {
+        console.error("整合測試模式不允許使用 --reset");
+        process.exitCode = 1;
+        return;
+    }
     console.log("是否啟用測資重設模式：", resetMode);
 
-    const testMongoURI = process.env.TEST_MONGO_URI; // process.env	:儲存環境變數的物件    .TEST_MONGO_URI	:取得指定的測試資料庫連線字串
+    //條件 ? 條件成立的值 : 條件不成立的值
+    // 根據執行模式選擇對應的測試資料庫連線字串
+    const testMongoURI = integrationMode
+        ? process.env.MONGO_URI
+        : process.env.TEST_MONGO_URI;
+
+    // 根據執行模式設定允許連線的資料庫名稱
+    const expectedDatabase = integrationMode
+        ? "diaryExchangeIntegrationTest"
+        : "diaryExchangeInteractionTest";
+        
     if (!testMongoURI) // 判斷是否已設定連線字串
     {
         console.log("尚未設定測試資料庫連線字串");
@@ -44,7 +63,7 @@ async function seedData()
         console.log("MongoDB Atlas 連線成功");
         console.log("目前資料庫：", mongoose.connection.name);
 
-        if (mongoose.connection.name !== "diaryExchangeInteractionTest") // mongoose.connection.name :目前連線的資料庫名稱
+        if (mongoose.connection.name !== expectedDatabase) // mongoose.connection.name :目前連線的資料庫名稱
         {
             console.log("錯誤：目前不是指定的測試資料庫");
             process.exitCode = 1; // process.exitCode = 1 :將程式結束狀態設定為失敗
