@@ -174,8 +174,9 @@ async function loadHistoryPair() {
             "received-paper",
             "received-author",
             data.received,
-            "交換對象",
-            "當天沒有收到交換日記。"
+            data.receivedNickname || "交換對象",
+            "當天沒有收到交換日記。",
+            data.receivedCountry
         );
 
         // 右邊：自己的日記
@@ -183,8 +184,9 @@ async function loadHistoryPair() {
             "my-paper",
             "my-author",
             data.mine,
-            data.myNickname,
-            "當天尚未上傳日記。"
+            data.myNickname || "自己",
+            "當天尚未上傳日記。",
+            data.myCountry
         );
 
     } catch (error) {
@@ -203,7 +205,7 @@ async function loadHistoryPair() {
 
 // 顯示單張信紙
 function showHistoryPaper(
-    paperId, authorId, diary, defaultName, emptyMessage
+    paperId, authorId, diary, defaultName, emptyMessage, country
 ) {
 
     const paper = document.getElementById(paperId);
@@ -211,8 +213,12 @@ function showHistoryPaper(
 
     paper.innerHTML = "";
 
-    author.textContent =
-        (diary?.nickname || defaultName) + " 的日記";
+    const nickname = diary?.nickname || defaultName;
+    const countryName = diary?.country || country || "未設定國家";
+
+    author.textContent = diary
+        ? `${nickname}（${countryName}）的日記`
+        : `${defaultName} 的日記`;
 
     if (!diary) {
         paper.textContent = emptyMessage;
