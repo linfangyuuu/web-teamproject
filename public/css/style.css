@@ -663,123 +663,18 @@ body {
     margin: 0;
 }
 
-/* ===== 網站 Header ===== */
-.site-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-sizing: border-box;
-    width: 100%;
-    padding: 15px 30px;
-    background-color: #e8dfd1;
-    border-bottom: 1px solid #d5c8b8;
-}
-
-.site-logo {
-    font-size: 22px;
-    font-weight: bold;
-    color: #514334;
-    text-decoration: none;
-}
-
-.auth-area {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.auth-area [hidden] {
-    display: none !important;
-}
-
-.auth-area button {
-    padding: 8px 18px;
-    border: none;
-    border-radius: 6px;
-    background-color: #8c7560;
-    color: white;
-    cursor: pointer;
-}
-
-.auth-area button:hover {
-    background-color: #715b48;
-}
-
-#auth-user {
-    color: #514334;
-    font-weight: bold;
-}
-
-/* ===== 登入及註冊視窗 ===== */
-.auth-dialog {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    box-sizing: border-box;
-    width: 360px;
-    max-width: 90vw;
-    padding: 30px;
-    border: none;
-    border-radius: 12px;
-    background-color: #fffaf3;
-    box-shadow: 0 8px 30px #0003;
-}
-
-.auth-dialog:not([open]) {
-    display: none;
-}
-
-.auth-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.4);
-}
-
-.auth-dialog h2 {
-    text-align: center;
-    color: #514334;
-    margin-bottom: 25px;
-}
-
-.auth-dialog form {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.auth-dialog input {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #d5c8b8;
-    border-radius: 6px;
-    font-size: 16px;
-}
-
-.auth-close {
-    position: absolute;
-    top: 10px;
-    right: 15px;
-    background: none;
-    border: none;
-    font-size: 25px;
-    cursor: pointer;
-}
-
-.auth-submit {
-    padding: 12px;
-    background-color: #8c7560;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.auth-submit:disabled {
-    opacity: 0.5;
+/* 日記提交後，工具按鈕呈現灰色 */
+#text-tool:disabled,
+#pen-tool:disabled,
+#eraser-tool:disabled,
+#pen-color:disabled,
+#pen-size:disabled,
+#undo-tool:disabled,
+#clear-canvas:disabled,
+#upload-photo:disabled,
+#save-diary:disabled,
+#submit-diary:disabled {
+    opacity: 0.4;
+    filter: grayscale(100%);
     cursor: not-allowed;
-}
-
-.auth-error {
-    color: #b42318;
-    font-size: 14px;
-    margin: 0;
 }

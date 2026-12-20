@@ -3,6 +3,7 @@ const router = express.Router();
 
 const Diary = require("../models/Diary");
 const Exchange = require("../models/Exchange");
+const User = require("../models/User");
 const requireAuth = require("../middleware/requireAuth");
 
 const {
@@ -304,18 +305,36 @@ router.get("/history", requireAuth, async (req, res) => {
         });
 
         let received = null;
+        let receivedNickname = null;
+        let receivedCountry = null;
 
         if (exchange) {
             received = await Diary.findOne({
                 _id: exchange.diaryId,
                 date,
                 status: "exchanged"
-            }).select("date content drawing photos");
+            }).select("userId date content drawing photos");
+
+            if (received) {
+                const author = await User.findById(received.userId)
+                    .select("nickname country");
+
+                if (author) {
+                    receivedNickname = author.nickname;
+                    receivedCountry = author.country;
+                }
+
+                received = received.toObject();
+                delete received.userId;
+            }
         }
 
         return res.json({
             success: true,
             myNickname: req.user.nickname,
+            myCountry: req.user.country,
+            receivedNickname,
+            receivedCountry,
             mine,
             received
         });

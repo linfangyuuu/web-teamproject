@@ -154,7 +154,22 @@ let diaryBusy = false;
 // 將手繪畫布轉換成 PDF
 function createDrawingPDF() {
     const { jsPDF } = window.jspdf;
+    const pixels = ctx.getImageData(
+        0, 0, canvas.width, canvas.height
+    ).data;
 
+    let hasDrawing = false;
+
+    for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] > 0) {
+            hasDrawing = true;
+            break;
+        }
+    }
+
+    if (!hasDrawing) {
+        return null;
+    }
     const pdf = new jsPDF({
         orientation: "portrait",
         unit: "px",
@@ -417,7 +432,8 @@ function setDiaryEditable(enabled) {
     }
 
     document.querySelectorAll(".delete-photo").forEach(button => {
-        button.disabled = !enabled;
+    button.disabled = !enabled;
+    button.style.display = enabled ? "" : "none";
     });
 }
 
