@@ -4,6 +4,10 @@ require("dotenv").config();//將 .env 中的設定載入環境變數
 
 const express = require("express");
 const app = express();
+// 正式雲端環境設定，信任前方的反向代理伺服器
+if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+}
 
 const connectDB = require("./config/db");// 載入我們剛剛建立的資料庫連線函式
 
