@@ -21,8 +21,20 @@ const {
 async function main() {
 
     try {
-        //載入剛完成的測試資料庫連線函式
-        await connectExchangeTestDB();
+        // 判斷是否使用整合測試模式
+        const integrationMode =
+            process.argv.includes("--integration");
+
+        // 整合測試必須明確指定交換日期
+        if (
+            integrationMode &&
+            (!process.argv[2] || process.argv[2] === "--integration")
+        ) {
+            throw new Error("Integration mode requires an exchange date");
+        }
+
+        // 載入測試資料庫連線函式
+        await connectExchangeTestDB(integrationMode);
 
         await Diary.init();//等待日記 Model 初始化
         await Exchange.init();//等待交換 Model 初始化
