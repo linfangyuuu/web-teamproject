@@ -2,7 +2,7 @@ const loginBtn = document.getElementById("login-btn");
 const registerBtn = document.getElementById("register-btn");
 const logoutBtn = document.getElementById("logout-btn");
 const authUser = document.getElementById("auth-user");
-
+let greetingUser = null; // 儲存目前登入的使用者資訊，供語言切換時更新問候語
 const loginDialog = document.getElementById("login-dialog");
 const registerDialog = document.getElementById("register-dialog");
 
@@ -43,6 +43,8 @@ async function checkAuth() {
         const response = await fetch("/api/auth/me");
 
         if (response.status === 401) {
+            greetingUser = null; // 清除原本的登入使用者資訊
+            authUser.hidden = true;
             authUser.hidden = true;
             logoutBtn.hidden = true;
             loginBtn.hidden = false;
@@ -59,7 +61,8 @@ async function checkAuth() {
 
         setLanguage(user.language); // user.language 是後端從 MongoDB 取得的使用者語言設定，即使使用者換一台電腦登入，也能自動套用註冊時選擇的語言
 
-        authUser.textContent = `${t("hello")}，${user.nickname || user.username || t("user")}`;
+        greetingUser = user; // 記錄目前登入的使用者資訊
+        updateAuthGreeting(); // 根據目前語言顯示問候語
         authUser.hidden = false;
         logoutBtn.hidden = false;
         loginBtn.hidden = true;
@@ -67,6 +70,8 @@ async function checkAuth() {
 
     } catch (error) {
         console.error(error);
+        greetingUser = null; // 登入狀態檢查失敗時清除使用者資訊
+        authUser.textContent = t("authFailed");
         authUser.textContent = t("authFailed");
         authUser.hidden = false;
     }
@@ -193,7 +198,13 @@ logoutBtn.onclick = async function () {
 
 
 const languageBtn = document.getElementById("language-btn"); // 取得首頁語言按鈕
-
+// 根據目前介面語言更新使用者問候語
+function updateAuthGreeting() {
+    if (greetingUser) {
+        authUser.textContent =
+            `${t("hello")}，${greetingUser.nickname || greetingUser.username || t("user")}`;
+    }
+}
 function updateLanguageButton() { // 更新按鈕顯示文字
     languageBtn.textContent =
         currentLanguage === "zh-TW" ? "EN" : "中";
@@ -207,6 +218,7 @@ languageBtn.addEventListener("click", function () {
 
 document.addEventListener("languagechange", function () { // 語言改變時同步更新按鈕
     updateLanguageButton();
+    updateAuthGreeting(); // 語言改變時同步更新使用者問候語
 });
 
 updateLanguageButton();

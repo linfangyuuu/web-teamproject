@@ -97,6 +97,8 @@ async function renderReceivedDrawing(fileId) { // 接收手寫 PDF 的附件 ID
     diaryDrawing.removeAttribute("data-i18n"); // 清除原本的手寫內容
 
     diaryComments.removeAttribute("data-i18n");
+    diaryComments.removeAttribute("data-i18n"); // 清除之前的翻譯標記，避免覆蓋留言正文
+    diaryComments.innerHTML = ""; // 清除畫面上原本的留言
     diaryComments.innerHTML = "";
 
     if (!fileId) { // 判斷該篇日記是否沒有手寫附件
@@ -184,14 +186,14 @@ async function loadComments(diaryId) {
     diaryComments.innerHTML = ""; // 清除畫面上原本的留言
 
     if (!response.ok || !data.success) { // 判斷 HTTP 請求是否失敗及後端是否成功執行
-        diaryComments.textContent = "留言讀取失敗";
+        translateElement(diaryComments, "commentReadFailed");
         return;
     }
 
     const comments = data.comments; // 取得留言陣列
 
     if (comments.length === 0) { // 判斷是否沒有留言
-        diaryComments.textContent = "目前沒有留言";
+        translateElement(diaryComments, "noDiaryComments");
 
     } else {
         for (let i = 0; i < comments.length; i++) {
