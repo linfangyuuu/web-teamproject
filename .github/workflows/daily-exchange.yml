@@ -1,0 +1,44 @@
+name: Daily Diary Exchange
+
+on:
+  # 預設使用 UTC，每天台灣時間凌晨 00:05 執行
+  schedule:
+    - cron: '5 16 * * *'
+
+  # 允許手動觸發交換工作
+  workflow_dispatch:
+
+# 此工作不需要修改 GitHub Repository
+permissions: {}
+
+# 避免兩個 GitHub Actions 交換工作同時執行
+concurrency:
+  group: daily-diary-exchange
+  cancel-in-progress: false
+
+jobs:
+  exchange:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Trigger daily diary exchange
+
+        env:
+          EXCHANGE_CRON_SECRET: ${{ secrets.EXCHANGE_CRON_SECRET }}
+
+        shell: bash
+
+        run: |
+          # 確認已設定排程驗證金鑰
+          : "${EXCHANGE_CRON_SECRET:?Missing exchange secret}"
+
+          # 呼叫 Render 的內部交換 API
+          curl --fail-with-body --silent --show-error \
+            --retry 2 \
+            --retry-delay 15 \
+            --max-time 120 \
+            --request POST \
+            --header "Authorization: Bearer $EXCHANGE_CRON_SECRET" \
+            "https://diary-exchange-demo.onrender.com/api/internal/exchange" \
+            | jq -e '.success == true'
